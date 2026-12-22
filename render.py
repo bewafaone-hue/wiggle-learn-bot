@@ -79,6 +79,46 @@ def word_sprite(word, size, fill, stroke):
     return to_bgra(img)
 
 
+def _thumb_icon(d, x, y, s, color):
+    """Simple thumbs-up drawn from shapes (s = icon height)."""
+    d.rounded_rectangle([x, y + s * 0.42, x + s * 0.22, y + s], radius=int(s * 0.05), fill=color)           # cuff
+    d.rounded_rectangle([x + s * 0.28, y + s * 0.38, x + s * 0.9, y + s], radius=int(s * 0.12), fill=color)  # fist
+    d.rounded_rectangle([x + s * 0.34, y, x + s * 0.56, y + s * 0.55], radius=int(s * 0.11), fill=color)     # thumb
+
+
+def _bell_icon(d, x, y, s, color):
+    d.pieslice([x, y, x + s, y + s * 1.4], 180, 360, fill=color)
+    d.rectangle([x, y + s * 0.68, x + s, y + s * 0.85], fill=color)
+    d.polygon([(x - s * 0.12, y + s * 0.85), (x + s * 1.12, y + s * 0.85), (x + s, y + s * 0.72), (x, y + s * 0.72)], fill=color)
+    d.ellipse([x + s * 0.38, y + s * 0.82, x + s * 0.62, y + s * 1.05], fill=color)
+
+
+def button_sprite(kind, size, pressed=False):
+    """'like' or 'subscribe' button. pressed=True shows the tapped state."""
+    f = font(size)
+    if kind == "like":
+        label, bg, fg = ("LIKED!" if pressed else "LIKE"), ((40, 120, 235) if pressed else (255, 255, 255)), \
+            ((255, 255, 255) if pressed else (40, 120, 235))
+    else:
+        label, bg, fg = ("SUBSCRIBED" if pressed else "SUBSCRIBE"), ((150, 150, 160) if pressed else (230, 30, 40)), (255, 255, 255)
+    tw = int(f.getlength(label))
+    icon = int(size * 1.05)
+    pad = int(size * 0.55)
+    W, H = pad + icon + int(size * 0.35) + tw + pad, int(size * 1.9)
+    img = Image.new("RGBA", (W + 12, H + 14), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([6, 12, W + 6, H + 12], radius=H // 2, fill=(0, 0, 0, 70))      # shadow
+    d.rounded_rectangle([6, 4, W + 6, H + 4], radius=H // 2, fill=bg, outline=(255, 255, 255), width=max(3, size // 12))
+    iy = 4 + (H - icon) // 2
+    if kind == "like":
+        _thumb_icon(d, 6 + pad, iy, icon, fg)
+    else:
+        _bell_icon(d, 6 + pad + icon * 0.1, iy + icon * 0.05, icon * 0.8, fg)
+    asc, desc = f.getmetrics()
+    d.text((6 + pad + icon + int(size * 0.35), 4 + (H - asc - desc * 0.4) // 2), label, font=f, fill=fg)
+    return to_bgra(img)
+
+
 # ---------------------------------------------------------------- the renderer
 class Renderer:
     def __init__(self, W, H, fps, watermark="", short=True):
@@ -230,10 +270,40 @@ class Renderer:
             if k > 0.02:
                 blit(frame, scale_sprite(sp, k), self.W / 2, y + h / 2 + math.sin((t + i) * 3) * 6, out)
             y += h * 0.85
+        if card.get("kind") == "subscribe":
+            self.draw_like_subscribe(frame, card, t, y + (70 if self.short else 40), out)
+            y += 420 if self.short else 175
         if sub is not None:
             k = ease_out_back((t - card["start"] - 0.4) / 0.5)
             if k > 0.02:
                 blit(frame, scale_sprite(sub, k), self.W / 2, y + 60, out)
+
+    def draw_like_subscribe(self, frame, card, t, y0, out):
+        """Like + Subscribe buttons pop in, a finger-tap ripple 'presses' each one."""
+        if "_btn" not in card:
+            size = 64 if self.short else 50
+            card["_btn"] = {k: (button_sprite(k, size), button_sprite(k, size, True)) for k in ("like", "subscribe")}
+        dt = t - card["start"]
+        tap = {"like": 1.3, "subscribe": 2.2}
+        if self.short:
+            spots = {"like": (self.W / 2, y0 + 60), "subscribe": (self.W / 2, y0 + 230)}
+        else:
+            spots = {"like": (self.W * 0.36, y0 + 50), "subscribe": (self.W * 0.62, y0 + 50)}
+        for i, k in enumerate(("like", "subscribe")):
+            pop = ease_out_back((dt - 0.35 - 0.2 * i) / 0.5)
+            if pop <= 0.02:
+                continue
+            normal, pressed = card["_btn"][k]
+            since = dt - tap[k]
+            sp = pressed if since >= 0 else normal
+            squish = 1 - 0.12 * math.sin(math.pi * min(1, max(0, since) / 0.25)) if 0 <= since < 0.25 else 1
+            cx, cy = spots[k]
+            blit(frame, scale_sprite(sp, pop * squish), cx, cy, out)
+            if 0 <= since < 0.6:  # tap ripple
+                rr = int(30 + 140 * since)
+                ov = frame.copy()
+                cv2.circle(ov, (int(cx + 90), int(cy + 10)), rr, (255, 255, 255), max(3, int(14 * (1 - since / 0.6))), cv2.LINE_AA)
+                cv2.addWeighted(ov, 0.7, frame, 0.3, 0, dst=frame)
 
     # --- main loop
     def render(self, visuals, captions, glyphs, cards, duration, audio_path, out_path, log=print):

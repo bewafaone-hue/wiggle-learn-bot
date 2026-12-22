@@ -81,8 +81,8 @@ INTROS = {
     "abc": "Let's sing the {t}!", "counting": "Let's count together! {t}!", "colors": "Let's learn! {t}!",
     "animals": "Let's sing the {t}!", "habits": "Let's sing the {t}!", "bedtime": "Time for a cozy bedtime song.",
 }
-OUTRO = {"default": "Yay! Great singing, friends! See you next time!",
-         "bedtime": "Good night, little friends. Sweet dreams."}
+OUTRO = {"default": "Yay! Great singing, friends! Tap like and subscribe for more fun songs! Bye bye!",
+         "bedtime": "Good night, little friends. Subscribe for more sweet lullabies. Sweet dreams."}
 
 
 def log(msg):
@@ -180,7 +180,7 @@ def build_timeline(ep, fmt, clips, bar):
             items.append({"type": "line", "song": si, "line": li, "start": t, "end": t + nb * bar, "voice_at": t + 0.08})
             t += nb * bar
     outro = clips[OUTRO["bedtime" if ep["theme"] == "bedtime" else "default"]]
-    end_len = max(2 * bar, outro[0] + 1.6)
+    end_len = max(2 * bar, outro[0] + 1.6, 4.5)
     items.append({"type": "end", "start": t, "end": t + end_len, "voice_at": t + 0.3})
     return {"items": items, "duration": t + end_len}
 
@@ -405,8 +405,8 @@ def main():
             last = ep["songs"][-1]["lines"][-1]["scene_id"]
             visuals.append({"start": it["start"], "end": it["end"], "img": scene_imgs[last], "sid": "end",
                             "motion_seed": 7})
-            cards.append({"start": it["start"], "end": it["end"],
-                          "text": "Sweet dreams!" if lullaby else "See you next time!", "sub": cfg["channel_name"]})
+            cards.append({"start": it["start"], "end": it["end"], "kind": "subscribe",
+                          "text": "Sweet dreams!" if lullaby else "Like & Subscribe!", "sub": cfg["channel_name"]})
             placements.append((it["voice_at"], clips[OUTRO["bedtime" if lullaby else "default"]][2]))
     for v in visuals:  # stable motion per segment
         v["motion_seed"] = int(hashlib.md5(f"{v['sid']}{v['start']}".encode()).hexdigest()[:6], 16)
