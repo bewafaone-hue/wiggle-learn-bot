@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety &amp; Verification - Wiggle &amp; Learn TV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Safety &amp; Verification</h1><p>How you can check that this site and our channel are safe</p></header>
+<nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a class="on" href="safety.html">Safety &amp; Verification</a></nav>
+<main>
+  <div class="card">
+    <h2>What this website does (and doesn't)</h2>
+    <div class="badges">
+      <div class="badge"><b>✔ Secure connection</b><br>Served only over HTTPS (the padlock in your browser).</div>
+      <div class="badge"><b>✔ No data collected</b><br>No forms, no log-ins, no ads, no tracking cookies.</div>
+      <div class="badge"><b>✔ No downloads</b><br>Nothing on this site asks you to download or install anything.</div>
+      <div class="badge"><b>✔ Made for Kids</b><br>Every video uses YouTube's "Made for Kids" setting (COPPA).</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Check it yourself with Google and others</h2>
+    <p>Don't just take our word for it - these free, independent tools check this website's address
+    (<code id="site"></code>) for malware and phishing:</p>
+    <p>
+      <a class="btn blue" id="gsb" target="_blank" rel="noopener">Google Safe Browsing check</a>
+      &nbsp;
+      <a class="btn blue" id="vt" target="_blank" rel="noopener">VirusTotal check</a>
+    </p>
+    <p class="small">Google Safe Browsing is the same safety system Chrome uses to warn you about dangerous sites.
+    VirusTotal scans an address with 90+ security companies' tools.</p>
+  </div>
+
+  <div class="card">
+    <h2>Our uploader app and Google</h2>
+    <p>Our videos are posted by a small app that only has permission to <b>upload videos to our own channel</b>
+    (Google permission <code>youtube.upload</code>). It cannot read anyone's email, contacts or other data.
+    Details are in our <a href="privacy.html">Privacy Policy</a>.</p>
+  </div>
+</main>
+<footer>© 2026 Wiggle &amp; Learn TV · <a href="index.html">Home</a> · <a href="privacy.html">Privacy Policy</a></footer>
+<script>
+  // Builds the checker links for whatever address this page is hosted on.
+  const site = location.origin + location.pathname.replace(/safety\.html$/, '');
+  document.getElementById('site').textContent = site;
+  document.getElementById('gsb').href = 'https://transparencyreport.google.com/safe-browsing/search?url=' + encodeURIComponent(site);
+  document.getElementById('vt').href = 'https://www.virustotal.com/gui/search/' + encodeURIComponent(encodeURIComponent(site));
+</script>
+</body>
+</html>

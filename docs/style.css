@@ -1,0 +1,20 @@
+:root{--pink:#ff5a9e;--purple:#6b2fbf;--yellow:#ffd60a;--green:#43c463;--blue:#3aa0ff;--ink:#2c1a4d;--bg:#fff8ee}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(90deg,#ff5a9e,#ff9f1c,#ffd60a,#43c463,#3aa0ff,#9b5de5);color:#fff;text-align:center;padding:38px 18px}
+header h1{margin:0;font-size:38px;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+header p{margin:6px 0 0;font-size:18px}
+nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px;background:#fff;box-shadow:0 2px 0 #f0e2c8}
+nav a{color:var(--purple);font-weight:700;text-decoration:none;padding:6px 14px;border-radius:999px}
+nav a:hover,nav a.on{background:#f1e9fb}
+main{max-width:860px;margin:0 auto;padding:24px 18px 60px}
+.card{background:#fff;border-radius:18px;padding:22px 24px;margin:18px 0;box-shadow:0 4px 0 #f0e2c8}
+h2{color:var(--purple);margin-top:0}
+h3{color:var(--pink);margin-bottom:4px}
+.btn{display:inline-block;background:#e62020;color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;text-decoration:none;box-shadow:0 3px 0 #9e1010}
+.btn.blue{background:var(--blue);box-shadow:0 3px 0 #1f6fb8}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.badge{border:2px solid #e3f5e6;background:#f4fff6;border-radius:14px;padding:12px 14px}
+.badge b{color:#2c9346}
+.small{font-size:13px;color:#6d5b8a}
+footer{text-align:center;font-size:13px;color:#6d5b8a;padding:20px}
