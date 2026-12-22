@@ -1,0 +1,105 @@
+# Wiggle & Learn TV - 5 videos a day (3 Shorts + 2 Full-Length)
+# GitHub uses UTC time. Houston (CST, winter) times:
+#   13:30 UTC =  7:30 AM CST  -> slot 0730  Short
+#   17:15 UTC = 11:15 AM CST  -> slot 1115  Full-Length
+#   21:15 UTC =  3:15 PM CST  -> slot 1515  Full-Length
+#   00:00 UTC =  6:00 PM CST  -> slot 1800  Short
+#   02:15 UTC =  8:15 PM CST  -> slot 2015  Short (bedtime lullaby)
+# In summer (CDT) every video comes 1 hour later on the clock, because GitHub doesn't
+# change for daylight saving. GitHub can start scheduled runs late - that is normal.
+# The format/theme of each slot can be changed in the dashboard (config.json "slots").
+
+name: Wiggle and Learn TV
+
+on:
+  schedule:
+    - cron: "30 13 * * *"
+    - cron: "15 17 * * *"
+    - cron: "15 21 * * *"
+    - cron: "0 0 * * *"
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Which slot to act like"
+        type: choice
+        default: "0730"
+        options: ["0730", "1115", "1515", "1800", "2015"]
+
+permissions:
+  contents: write           # needed to save posted_log.json back to the repo
+
+concurrency:
+  group: wiggle-learn-bot
+  cancel-in-progress: false
+
+jobs:
+  make-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Work out which slot this is (short or full)
+        id: slot
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 13 * * *") echo "slot=0730" >> $GITHUB_OUTPUT; echo "format=short" >> $GITHUB_OUTPUT ;;
+            "15 17 * * *") echo "slot=1115" >> $GITHUB_OUTPUT; echo "format=full"  >> $GITHUB_OUTPUT ;;
+            "15 21 * * *") echo "slot=1515" >> $GITHUB_OUTPUT; echo "format=full"  >> $GITHUB_OUTPUT ;;
+            "0 0 * * *")   echo "slot=1800" >> $GITHUB_OUTPUT; echo "format=short" >> $GITHUB_OUTPUT ;;
+            "15 2 * * *")  echo "slot=2015" >> $GITHUB_OUTPUT; echo "format=short" >> $GITHUB_OUTPUT ;;
+            *)
+              S="${{ github.event.inputs.slot }}"; S="${S:-0730}"
+              echo "slot=$S" >> $GITHUB_OUTPUT
+              if [ "$S" = "1115" ] || [ "$S" = "1515" ]; then echo "format=full" >> $GITHUB_OUTPUT; else echo "format=short" >> $GITHUB_OUTPUT; fi ;;
+          esac
+
+      - name: Make and upload the video
+        env:
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python cartoon_bot.py --slot ${{ steps.slot.outputs.slot }} --format ${{ steps.slot.outputs.format }}
+
+      - name: Save posted_log.json back to the repo
+        if: success()
+        run: |
+          git config user.name "wiggle-learn-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add posted_log.json
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Bot: update posted_log.json"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
+
+      - name: Keep a copy of the video (3 days) for checking
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            output/run_*/*.mp4
+            output/run_*/thumbnail.jpg
+          retention-days: 3
+          if-no-files-found: ignore
