@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiggle & Learn TV - Control Panel</title>
+<style>
+  :root { --pink:#ff5a9e; --purple:#6b2fbf; --yellow:#ffd60a; --green:#43c463; --bg:#fff8ee; --card:#ffffff; --ink:#2c1a4d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(90deg,#ff5a9e,#ff9f1c,#ffd60a,#43c463,#3aa0ff,#9b5de5); color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:26px; text-shadow:0 2px 0 rgba(0,0,0,.2); }
+  header p { margin:4px 0 0; opacity:.95; }
+  main { max-width:1050px; margin:0 auto; padding:18px; display:grid; gap:16px; }
+  .card { background:var(--card); border-radius:18px; padding:18px 20px; box-shadow:0 4px 0 #f0e2c8; }
+  h2 { margin:0 0 12px; font-size:19px; color:var(--purple); }
+  label { display:block; font-weight:600; margin:10px 0 4px; font-size:14px; }
+  select, input[type=text], textarea { width:100%; padding:9px 10px; border:2px solid #e7dcf5; border-radius:10px; font-size:14px; font-family:inherit; }
+  textarea { min-height:70px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:4px 18px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:7px 6px; border-bottom:1px solid #f1e9fb; text-align:left; font-size:14px; }
+  .chips label { display:inline-flex; align-items:center; gap:6px; font-weight:500; margin:4px 12px 4px 0; }
+  .switch { display:flex; align-items:center; gap:8px; font-weight:600; margin:10px 0; }
+  button { border:0; border-radius:12px; padding:11px 18px; font-weight:700; font-size:15px; cursor:pointer; color:#fff; background:var(--purple); box-shadow:0 3px 0 #4a1f87; }
+  button.pink { background:var(--pink); box-shadow:0 3px 0 #c43a76; }
+  button.green { background:var(--green); box-shadow:0 3px 0 #2c9346; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .note { font-size:13px; color:#6d5b8a; }
+  #msg { font-weight:600; }
+  pre { background:#1d1433; color:#d9ccff; padding:12px; border-radius:12px; max-height:260px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; }
+  .badge { display:inline-block; background:#f1e9fb; border-radius:8px; padding:2px 8px; font-size:12px; }
+  .brand { position:fixed; right:12px; bottom:10px; font-size:12px; opacity:.55; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐛 Wiggle & Learn TV - Control Panel</h1>
+  <p>Choose what the robot makes. The scheduled videos read these settings before every video.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. Daily schedule (5 videos a day, Houston time)</h2>
+    <table id="slots"><tr><th>Time</th><th>Format</th><th>Theme for this slot</th></tr></table>
+    <p class="note">Short = vertical 1080×1920, under 60 s. Full = landscape 1920×1080, 2–5 min. Mix = the robot flips a coin.<br>
+    "Use main theme" follows the theme chosen below.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. What to sing about</h2>
+    <div class="grid">
+      <div><label>Main theme</label><select id="theme"></select></div>
+      <div><label>Song writer</label>
+        <select id="lyrics_source"><option value="builtin">Built-in songwriter (always kid-safe)</option>
+        <option value="ai">AI songwriter (falls back to built-in if anything looks wrong)</option></select></div>
+    </div>
+    <label>Themes the "Random" choice may use</label>
+    <div class="chips" id="random_themes"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Look & sound</h2>
+    <div class="grid">
+      <div><label>Art style</label><select id="art_style"></select></div>
+      <div><label>Picture maker</label>
+        <select id="image_provider">
+          <option value="pollinations">Pollinations AI (free)</option>
+          <option value="openai">OpenAI images (paid, best quality)</option>
+          <option value="builtin">Built-in drawings (no internet, simple)</option></select></div>
+      <div><label>Voice</label><select id="voice"></select></div>
+      <div><label>Voice / singing style</label><select id="voice_style"></select></div>
+      <div><label>Music volume (<span id="mvv"></span>)</label><input type="range" id="music_volume" min="0.1" max="0.8" step="0.05"></div>
+      <div><label>Watermark text (top-left corner)</label><input type="text" id="watermark_text"></div>
+    </div>
+    <div class="switch"><input type="checkbox" id="consistent_characters"> Keep Wiggle, Bo and Lulu looking the same in every scene</div>
+    <div class="switch"><input type="checkbox" id="show_captions"> Show bouncy sing-along captions</div>
+  </div>
+
+  <div class="card">
+    <h2>4. YouTube details</h2>
+    <label>Short title</label><input type="text" id="short_title">
+    <label>Full-length title</label><input type="text" id="full_title">
+    <div class="switch"><input type="checkbox" id="add_song_name_to_title"> Put the song name in front of the title (e.g. "ABC Song - A to D | ...")</div>
+    <label>Description</label><textarea id="description"></textarea>
+    <label>Hashtags (separated by spaces)</label><input type="text" id="hashtags">
+    <div class="grid">
+      <div><label>Privacy</label><select id="privacy"><option>public</option><option>unlisted</option><option>private</option></select></div>
+      <div><label>"Altered or synthetic content" label</label>
+        <select id="contains_synthetic_media"><option value="false">No (cartoons don't need it)</option><option value="true">Yes, add the label</option></select></div>
+    </div>
+    <p class="note">✅ Every video is always uploaded as <b>Made for Kids</b> (required by YouTube / COPPA). That can't be switched off.</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><button id="save" class="pink">💾 Save settings</button><span id="msg"></span></div>
+    <p class="note" id="source"></p>
+  </div>
+
+  <div class="card">
+    <h2>5. Make a test video on this computer (not uploaded)</h2>
+    <div class="row">
+      <select id="test_theme" style="max-width:260px"></select>
+      <button class="green" id="test_short">▶ Test a Short</button>
+      <button class="green" id="test_full">▶ Test a Full-Length video</button>
+    </div>
+    <p class="note">A Short takes about 2–5 minutes, a full video 5–15 minutes (free pictures are made one every 15 seconds).</p>
+    <pre id="log">No test yet.</pre>
+    <video id="player" controls style="display:none"></video>
+  </div>
+
+  <div class="card">
+    <h2>Recently posted</h2>
+    <p class="note" id="count"></p>
+    <table id="recent"></table>
+  </div>
+</main>
+<!-- Watermark label: change the text here if you want a different footer label -->
+<div class="brand">Wiggle & Learn TV</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let OPT = {}, CFG = {};
+function fill(sel, items, val) { sel.innerHTML = items.map(i => `<option value="${i.key}">${i.name}</option>`).join(''); if (val !== undefined) sel.value = val; }
+
+async function load() {
+  OPT = await (await fetch('/api/options')).json();
+  const r = await (await fetch('/api/config')).json();
+  CFG = r.config;
+  fill($('theme'), OPT.themes, CFG.theme);
+  fill($('test_theme'), OPT.themes, 'random');
+  fill($('art_style'), OPT.styles, CFG.art_style);
+  fill($('voice'), OPT.voices, CFG.voice);
+  fill($('voice_style'), OPT.voice_styles.map(v => ({key: v, name: v[0].toUpperCase() + v.slice(1)})), CFG.voice_style);
+  ['lyrics_source','image_provider','watermark_text','short_title','full_title','description','privacy'].forEach(k => $(k).value = CFG[k] ?? '');
+  $('music_volume').value = CFG.music_volume; $('mvv').textContent = CFG.music_volume;
+  $('hashtags').value = (CFG.hashtags || []).join(' ');
+  $('contains_synthetic_media').value = String(!!CFG.contains_synthetic_media);
+  ['consistent_characters','show_captions','add_song_name_to_title'].forEach(k => $(k).checked = !!CFG[k]);
+  $('random_themes').innerHTML = OPT.themes.filter(t => t.key !== 'random').map(t =>
+    `<label><input type="checkbox" value="${t.key}" ${CFG.random_themes.includes(t.key) ? 'checked' : ''}> ${t.name}</label>`).join('');
+  const themeOpts = [{key:'settings', name:'Use main theme'}].concat(OPT.themes);
+  const order = Object.keys(CFG.slots).sort();
+  $('slots').innerHTML = '<tr><th>Time</th><th>Format</th><th>Theme for this slot</th></tr>' + order.map(k => {
+    const s = CFG.slots[k];
+    return `<tr><td><b>${s.label || k}</b></td>
+      <td><select data-slot="${k}" data-f="format"><option value="short">YouTube Short</option><option value="full">Full-Length</option><option value="mix">Mix of both</option></select></td>
+      <td><select data-slot="${k}" data-f="theme">${themeOpts.map(t => `<option value="${t.key}">${t.name}</option>`).join('')}</select></td></tr>`;
+  }).join('');
+  document.querySelectorAll('[data-slot]').forEach(el => el.value = CFG.slots[el.dataset.slot][el.dataset.f] || 'settings');
+  $('source').textContent = 'Settings loaded from: ' + r.source;
+  $('count').textContent = r.posted_count + ' episodes posted so far (the robot never repeats one).';
+  $('recent').innerHTML = r.recent.map(p => `<tr><td>${(p.date||'').slice(0,10)}</td><td><span class="badge">${p.format}</span></td><td>${p.topic}</td>
+     <td>${p.video_id ? `<a target="_blank" href="https://youtu.be/${p.video_id}">watch</a>` : ''}</td></tr>`).join('');
+}
+$('music_volume').oninput = e => $('mvv').textContent = e.target.value;
+
+$('save').onclick = async () => {
+  const slots = JSON.parse(JSON.stringify(CFG.slots));
+  document.querySelectorAll('[data-slot]').forEach(el => slots[el.dataset.slot][el.dataset.f] = el.value);
+  const body = { slots,
+    theme: $('theme').value, lyrics_source: $('lyrics_source').value, art_style: $('art_style').value,
+    image_provider: $('image_provider').value, voice: $('voice').value, voice_style: $('voice_style').value,
+    music_volume: parseFloat($('music_volume').value), watermark_text: $('watermark_text').value,
+    consistent_characters: $('consistent_characters').checked, show_captions: $('show_captions').checked,
+    short_title: $('short_title').value, full_title: $('full_title').value,
+    add_song_name_to_title: $('add_song_name_to_title').checked, description: $('description').value,
+    hashtags: $('hashtags').value.split(/\s+/).filter(Boolean).map(h => h.startsWith('#') ? h : '#' + h),
+    privacy: $('privacy').value, contains_synthetic_media: $('contains_synthetic_media').value === 'true',
+    random_themes: [...document.querySelectorAll('#random_themes input:checked')].map(i => i.value) };
+  const r = await (await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})).json();
+  $('msg').textContent = r.message;
+  load();
+};
+
+async function test(format) {
+  const r = await (await fetch('/api/test', {method:'POST', headers:{'Content-Type':'application/json'},
+     body: JSON.stringify({format, theme: $('test_theme').value})})).json();
+  $('log').textContent = r.message; $('player').style.display = 'none';
+  ['test_short','test_full'].forEach(b => $(b).disabled = true);
+  const timer = setInterval(async () => {
+    const s = await (await fetch('/api/test/status')).json();
+    $('log').textContent = s.log || 'Starting...'; $('log').scrollTop = 1e9;
+    if (!s.running) {
+      clearInterval(timer); ['test_short','test_full'].forEach(b => $(b).disabled = false);
+      if (s.video) { $('player').src = '/api/test/video?t=' + Date.now(); $('player').style.display = 'block'; }
+    }
+  }, 2500);
+}
+$('test_short').onclick = () => test('short');
+$('test_full').onclick = () => test('full');
+load();
+</script>
+</body>
+</html>
