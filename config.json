@@ -1,0 +1,69 @@
+{
+  "channel_name": "Wiggle & Learn TV",
+  "theme": "random",
+  "random_themes": [
+    "abc",
+    "counting",
+    "colors",
+    "animals",
+    "habits"
+  ],
+  "slots": {
+    "0730": {
+      "label": "7:30 AM",
+      "format": "short",
+      "theme": "settings"
+    },
+    "1115": {
+      "label": "11:15 AM",
+      "format": "full",
+      "theme": "settings"
+    },
+    "1515": {
+      "label": "3:15 PM",
+      "format": "full",
+      "theme": "settings"
+    },
+    "1800": {
+      "label": "6:00 PM",
+      "format": "short",
+      "theme": "settings"
+    },
+    "2015": {
+      "label": "8:15 PM",
+      "format": "short",
+      "theme": "bedtime"
+    }
+  },
+  "art_style": "bright_3d",
+  "image_provider": "pollinations",
+  "consistent_characters": true,
+  "voice": "en-US-AnaNeural",
+  "voice_style": "cheerful",
+  "lyrics_source": "builtin",
+  "music_volume": 0.35,
+  "show_captions": true,
+  "watermark_text": "Wiggle & Learn TV",
+  "short_title": "Sing Along & Learn! | Wiggle & Learn TV #shorts #kids",
+  "full_title": "Fun Nursery Rhymes & Learning Songs for Toddlers | Wiggle & Learn TV",
+  "add_song_name_to_title": true,
+  "description": "Sing, dance, and learn with Wiggle & Learn TV! Made for toddlers and preschoolers to enjoy ABCs, numbers, colors, and gentle bedtime songs. Subscribe for new kids cartoons every day!",
+  "hashtags": [
+    "#kids",
+    "#kidssongs",
+    "#nurseryrhymes",
+    "#cartoons",
+    "#learning",
+    "#toddlers",
+    "#preschool",
+    "#singalong",
+    "#abcs",
+    "#babysongs",
+    "#kidsvideos",
+    "#bedtimesongs"
+  ],
+  "privacy": "public",
+  "made_for_kids": true,
+  "contains_synthetic_media": false,
+  "category_id": "27"
+}
