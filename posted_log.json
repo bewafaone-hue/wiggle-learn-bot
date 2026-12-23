@@ -8,6 +8,15 @@
       "slot": null,
       "date": "2026-12-22T22:52:35Z",
       "video_id": "4ahFqyxPacA"
+    },
+    {
+      "key": "habits:bath-time:1",
+      "theme": "habits",
+      "format": "short",
+      "topic": "Bath Time Song",
+      "slot": "1800",
+      "date": "2026-12-23T05:14:31Z",
+      "video_id": "frrdWL5-KZc"
     }
   ]
 }
