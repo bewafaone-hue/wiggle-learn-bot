@@ -236,7 +236,7 @@ def song_abc(rng, letters, objs=None):
     chorus_scene = "colorful kites flying over a sunny green meadow"
     for i, L in enumerate(letters):
         obj, desc = picks[L]
-        scene = f"a cute cartoon {obj}, {desc}, in a bright happy scene"
+        scene = f"a {obj}, {desc}"
         lines.append(_line(f"{L} is for {obj}, {desc}!", scene, cast, f"abc-{L}", big=L))
         lines.append(_line(f"{L}, {L}, {obj}!", scene, cast, f"abc-{L}", big=L))
         if (i + 1) % 4 == 0 and i != len(letters) - 1:

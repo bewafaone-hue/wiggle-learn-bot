@@ -27,7 +27,7 @@ BASE = Path(__file__).resolve().parent
 FONT = BASE / "fonts" / "Fredoka.ttf"
 
 ART_STYLES = {
-    "picture_book": "simple 2D flat cartoon illustration for a toddler picture book, thick soft rounded outlines, bright cheerful colors, cute big-eyed style, plain light background, one clear subject",
+    "picture_book": "simple 2D flat cartoon illustration for a toddler picture book, clean soft outlines, bright cheerful colors, plain light background, the subject is easy to recognize and centered",
     "bright_3d": "bright colorful 3D animated children's cartoon, glossy soft rounded shapes, big expressive eyes, warm soft lighting, vibrant saturated colors, high quality 3D render",
     "storybook_2d": "cute 2D children's storybook illustration, soft watercolor and crayon textures, gentle rounded outlines, warm pastel colors",
     "claymation": "cute claymation stop-motion style, handmade plasticine characters with fingerprint texture, miniature set, soft studio lighting",
@@ -72,7 +72,10 @@ def _pollinations(prompt, w, h, seed):
             try:
                 r = requests.get(url, params=q, headers=headers, timeout=150)
                 if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 8000:
-                    return Image.open(io.BytesIO(r.content)).convert("RGB")
+                    img = Image.open(io.BytesIO(r.content)).convert("RGB")
+                    if not key:  # free tier: cut off the small "pollinations.ai" mark at the bottom
+                        img = img.crop((int(img.width * 0.03), 0, int(img.width * 0.97), int(img.height * 0.91)))
+                    return img
                 last = f"HTTP {r.status_code}: {r.text[:120]}"
             except Exception as e:
                 last = str(e)
