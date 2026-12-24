@@ -1,0 +1,48 @@
+# Wiggle & Learn TV - make a TEST video and publish it to the "previews" branch (nothing goes to YouTube).
+# Used to check the singing and the pictures before posting.
+name: Preview a test video
+
+on:
+  workflow_dispatch:
+    inputs:
+      format:
+        type: choice
+        default: short
+        options: [short, full]
+      theme:
+        type: choice
+        default: abc
+        options: [abc, counting, colors, animals, habits, bedtime, random]
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Make the test video (no upload)
+        env:
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+        run: python cartoon_bot.py --format ${{ inputs.format }} --theme ${{ inputs.theme }} --no-upload
+      - name: Publish to the previews branch
+        run: |
+          mkdir -p /tmp/prev
+          cp output/run_*/*.mp4 /tmp/prev/preview.mp4
+          ls output/run_*/voice/*.wav | head -6 | while read f; do cp "$f" /tmp/prev/; done
+          cd /tmp/prev
+          git init -q
+          git checkout -q -b previews
+          git config user.name "wiggle-learn-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add .
+          git commit -qm "Preview ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previews
