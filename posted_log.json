@@ -7,7 +7,8 @@
       "topic": "Counting Shiny Stars 1 to 5",
       "slot": null,
       "date": "2026-12-22T22:52:35Z",
-      "video_id": "4ahFqyxPacA"
+      "video_id": "4ahFqyxPacA",
+      "replaced_by": "v7Tuv2T-XRI"
     },
     {
       "key": "habits:bath-time:1",
@@ -25,7 +26,8 @@
       "topic": "Bedtime Lullaby: Clouds Dreams",
       "slot": "2015",
       "date": "2026-12-23T08:47:11Z",
-      "video_id": "OgdVYq9BKtU"
+      "video_id": "OgdVYq9BKtU",
+      "replaced_by": "AnP_AasWIbU"
     },
     {
       "key": "colors:orange,pink,red",
@@ -34,7 +36,8 @@
       "topic": "Colors Song: Orange, Pink, Red",
       "slot": "0730",
       "date": "2026-12-23T19:43:07Z",
-      "video_id": "mMKs3rKUAEU"
+      "video_id": "mMKs3rKUAEU",
+      "replaced_by": "YitTwbwX0h0"
     },
     {
       "key": "animals-full:chicken,dog,cat,sheep,duck,pig,snake,elephant,owl,frog,parrot,bee",
@@ -43,7 +46,8 @@
       "topic": "Animal Sounds Songs",
       "slot": "1115",
       "date": "2026-12-23T22:08:38Z",
-      "video_id": "7AbHzHZ_1Is"
+      "video_id": "7AbHzHZ_1Is",
+      "replaced_by": "SKmskTGv-e0"
     },
     {
       "key": "abc-full:alligator,ball,car,duck,elephant,fish,goat,horse,insect,juice,koala,lion,moon|nose,octopus,penguin,quail,rabbit,star,tree,umbrella,van,wagon,x-ray,yacht,zebra",
@@ -52,7 +56,58 @@
       "topic": "ABC Song A to Z",
       "slot": "1515",
       "date": "2026-12-24T01:44:19Z",
-      "video_id": "oVk8hVZ4Yoc"
+      "video_id": "oVk8hVZ4Yoc",
+      "replaced_by": "3Tovz3YTGKw"
+    },
+    {
+      "key": "count:1-5:shiny star",
+      "theme": "counting",
+      "format": "short",
+      "topic": "Counting Shiny Stars 1 to 5",
+      "slot": null,
+      "date": "2026-12-24T02:36:03Z",
+      "video_id": "v7Tuv2T-XRI",
+      "remake_of": "4ahFqyxPacA"
+    },
+    {
+      "key": "bedtime:clouds:1",
+      "theme": "bedtime",
+      "format": "short",
+      "topic": "Bedtime Lullaby: Clouds Dreams",
+      "slot": "2015",
+      "date": "2026-12-24T02:38:43Z",
+      "video_id": "AnP_AasWIbU",
+      "remake_of": "OgdVYq9BKtU"
+    },
+    {
+      "key": "colors:orange,pink,red",
+      "theme": "colors",
+      "format": "short",
+      "topic": "Colors Song: Orange, Pink, Red",
+      "slot": "0730",
+      "date": "2026-12-24T02:42:19Z",
+      "video_id": "YitTwbwX0h0",
+      "remake_of": "mMKs3rKUAEU"
+    },
+    {
+      "key": "animals-full:chicken,dog,cat,sheep,duck,pig,snake,elephant,owl,frog,parrot,bee",
+      "theme": "animals",
+      "format": "full",
+      "topic": "Animal Sounds Songs",
+      "slot": "1115",
+      "date": "2026-12-24T02:54:41Z",
+      "video_id": "SKmskTGv-e0",
+      "remake_of": "7AbHzHZ_1Is"
+    },
+    {
+      "key": "abc-full:alligator,ball,car,duck,elephant,fish,goat,horse,insect,juice,koala,lion,moon|nose,octopus,penguin,quail,rabbit,star,tree,umbrella,van,wagon,x-ray,yacht,zebra",
+      "theme": "abc",
+      "format": "full",
+      "topic": "ABC Song A to Z",
+      "slot": "1515",
+      "date": "2026-12-24T03:20:25Z",
+      "video_id": "3Tovz3YTGKw",
+      "remake_of": "oVk8hVZ4Yoc"
     }
   ]
 }
