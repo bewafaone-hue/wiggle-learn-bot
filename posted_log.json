@@ -126,6 +126,15 @@
       "slot": "2015",
       "date": "2026-12-24T08:49:49Z",
       "video_id": "dN1HMinbmS8"
+    },
+    {
+      "key": "abc:A-D:alligator,banana,cupcake,drum",
+      "theme": "abc",
+      "format": "short",
+      "topic": "ABC Song: A to D",
+      "slot": "0730",
+      "date": "2026-12-24T19:41:35Z",
+      "video_id": "8FG2qaL3pkw"
     }
   ]
 }
