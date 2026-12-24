@@ -1,0 +1,59 @@
+# Wiggle & Learn TV - make NEW fixed versions of videos that were already posted
+# (same songs, new singing voice + new look). Old videos are NOT deleted by this.
+name: Remake posted videos
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload the remade videos to YouTube?"
+        type: choice
+        default: "upload to YouTube"
+        options: ["upload to YouTube", "test only (no upload)"]
+      limit:
+        description: "How many to remake (0 = all that need it)"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiggle-learn-bot
+  cancel-in-progress: false
+
+jobs:
+  remake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Remake
+        env:
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          UPLOAD: ${{ inputs.upload }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          ARGS="--remake-all --remake-limit ${LIMIT:-0}"
+          if [ "$UPLOAD" != "upload to YouTube" ]; then ARGS="$ARGS --no-upload"; fi
+          python cartoon_bot.py $ARGS
+      - name: Save posted_log.json back to the repo
+        if: always()
+        run: |
+          git config user.name "wiggle-learn-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add posted_log.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Bot: update posted_log.json (remakes)"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
