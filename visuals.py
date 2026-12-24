@@ -27,14 +27,14 @@ BASE = Path(__file__).resolve().parent
 FONT = BASE / "fonts" / "Fredoka.ttf"
 
 ART_STYLES = {
-    "picture_book": "simple flat children's picture book illustration, hand-drawn look with soft pencil outlines, gentle paper texture, warm limited color palette, one clear subject in the middle, calm uncluttered background",
+    "picture_book": "simple 2D flat cartoon illustration for a toddler picture book, thick soft rounded outlines, bright cheerful colors, cute big-eyed style, plain light background, one clear subject",
     "bright_3d": "bright colorful 3D animated children's cartoon, glossy soft rounded shapes, big expressive eyes, warm soft lighting, vibrant saturated colors, high quality 3D render",
     "storybook_2d": "cute 2D children's storybook illustration, soft watercolor and crayon textures, gentle rounded outlines, warm pastel colors",
     "claymation": "cute claymation stop-motion style, handmade plasticine characters with fingerprint texture, miniature set, soft studio lighting",
     "flat_vector": "cute flat vector cartoon for toddlers, simple bold shapes, thick clean outlines, bright primary colors",
 }
 SAFE_TAIL = ("cute and friendly for toddlers, simple shapes, "
-             "no text, no letters, no words, no numbers, no watermark, no logo, no people")
+             "no text, no letters, no writing, no numbers, no symbols, no signs, no watermark, no logo, no people")
 
 
 def font(size, weight="Bold"):

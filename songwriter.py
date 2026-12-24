@@ -93,14 +93,14 @@ COLORS = [  # (color, [things], rgb for the big on-screen swatch)
     ("yellow", ["banana", "sunflower", "rubber duck", "sun"], (255, 214, 10)),
     ("green", ["frog", "leaf", "turtle", "pea pod"], (60, 190, 90)),
     ("blue", ["whale", "blueberry", "sky", "bird"], (40, 120, 235)),
-    ("purple", ["grapes", "plum", "eggplant", "crayon"], (150, 80, 210)),
+    ("purple", ["grapes", "plum", "eggplant", "butterfly"], (150, 80, 210)),
     ("pink", ["flamingo", "piglet", "cupcake", "flower"], (255, 110, 180)),
     ("brown", ["teddy bear", "puppy", "acorn", "tree trunk"], (140, 90, 50)),
 ]
 SHAPES = [  # (shape, thing, how it looks)
     ("circle", "a ball", "round and round"), ("square", "a present", "four sides the same"),
     ("triangle", "a slice of pizza", "three pointy corners"), ("star", "a twinkly star", "five pointy tips"),
-    ("heart", "a valentine", "full of love"), ("rectangle", "a door", "long and tall"),
+    ("heart", "a heart-shaped balloon", "full of love"), ("rectangle", "a door", "long and tall"),
     ("oval", "an egg", "smooth and round"), ("diamond", "a kite", "pointy on top"),
 ]
 
@@ -233,7 +233,7 @@ def song_abc(rng, letters, objs=None):
         picks[L] = fixed[0] if fixed else rng.choice(ABC[L])
     cast = CAST_FOR["abc"]
     lines, title = [], f"ABC Song: {letters[0]} to {letters[-1]}"
-    chorus_scene = "a colorful classroom full of giant wooden alphabet blocks"
+    chorus_scene = "colorful kites flying over a sunny green meadow"
     for i, L in enumerate(letters):
         obj, desc = picks[L]
         scene = f"a cute cartoon {obj}, {desc}, in a bright happy scene"
@@ -258,8 +258,8 @@ def song_count(rng, start, end, thing):
         scene = f"exactly {n} cute cartoon {noun} in {setting}"
         lines.append(_line(f"{word} {noun}, {verb}!", scene, cast, f"count-{n}", big=str(n)))
         if n % 5 == 0 and n != end:
-            lines += _chorus("counting", f"{setting} with numbers floating in the air")
-    lines += _chorus("counting", f"{setting} with numbers floating in the air")
+            lines += _chorus("counting", f"{setting} on a bright sunny day")
+    lines += _chorus("counting", f"{setting} on a bright sunny day")
     title = f"Counting {plur.title()} {start} to {end}"
     return {"title": title, "lines": lines}
 
