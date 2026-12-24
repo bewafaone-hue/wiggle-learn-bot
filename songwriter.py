@@ -156,13 +156,6 @@ HABITS = {
         "Kind words make a happy day from beginning to the end!",
         "Say excuse me, say I'm sorry, that's the friendly way!",
         "Please and thank you, magic words to say!"]),
-    "bath-time": ("Bath Time Song", "a bathtub full of bubbles and rubber ducks", [
-        "Splish, splash, bath time, into the tub we go!",
-        "Bubbles on my tummy and bubbles on my toe!",
-        "Wash my arms and wash my legs, rub-a-dub-dub!",
-        "Rubber ducky swims along, here in the tub!",
-        "Rinse my hair, close my eyes, swoosh goes the water!",
-        "Wrap me in a fluffy towel, warm and getting hotter!"]),
     "get-dressed": ("Getting Dressed Song", "a cozy bedroom with clothes on the bed", [
         "Getting dressed, getting dressed, one thing at a time!",
         "Put on my shirt, pull it down, that's the way, so fine!",
@@ -233,8 +226,11 @@ def _chorus(theme, scene):
 
 
 # ---------------------------------------------------------------- song builders
-def song_abc(rng, letters):
-    picks = {L: rng.choice(ABC[L]) for L in letters}
+def song_abc(rng, letters, objs=None):
+    picks = {}
+    for i, L in enumerate(letters):
+        fixed = [o for o in ABC[L] if objs and i < len(objs) and o[0] == objs[i]]
+        picks[L] = fixed[0] if fixed else rng.choice(ABC[L])
     cast = CAST_FOR["abc"]
     lines, title = [], f"ABC Song: {letters[0]} to {letters[-1]}"
     chorus_scene = "a colorful classroom full of giant wooden alphabet blocks"
@@ -430,3 +426,86 @@ def pick_episode(theme, fmt, used_keys, seed=None, recent_themes=()):
         if ep["key"] not in used_keys:
             return ep
     return ep  # everything used (very unlikely) - repeat the last one rather than fail
+
+
+# ---------------------------------------------------------------- rebuild a posted episode
+def _thing(name):
+    return next(t for t in COUNT_THINGS if t[0] == name)
+
+
+def episode_from_key(key):
+    """Recreate the same episode (same letters/animals/colors...) from a posted_log key.
+    Returns None for keys that can't or shouldn't be rebuilt (e.g. removed songs)."""
+    rng = random.Random(key)
+    kind, _, rest = key.partition(":")
+    try:
+        if kind == "abc":
+            span, objs = rest.split(":", 1)
+            a, b = span.split("-")
+            letters = LETTERS[LETTERS.index(a): LETTERS.index(b) + 1]
+            s, _ = song_abc(rng, letters, objs.split(","))
+            return {"key": key, "theme": "abc", "topic": s["title"], "songs": [s]}
+        if kind == "abc-full":
+            songs = []
+            for part in rest.split("|"):
+                objs = part.split(",")
+                letters = []
+                for o in objs:
+                    L = next(L for L, opts in ABC.items() if any(x[0] == o for x in opts))
+                    letters.append(L)
+                s, _ = song_abc(rng, letters, objs)
+                songs.append(s)
+            return {"key": key, "theme": "abc", "topic": "ABC Song A to Z", "songs": songs}
+        if kind == "count":
+            span, name = rest.split(":", 1)
+            a, b = map(int, span.split("-"))
+            s = song_count(rng, a, b, _thing(name))
+            return {"key": key, "theme": "counting", "topic": s["title"], "songs": [s]}
+        if kind == "count-full":
+            t = [_thing(n) for n in rest.split("|")]
+            return {"key": key, "theme": "counting", "topic": "Counting Songs 1 to 10",
+                    "songs": [song_count(rng, 1, 10, t[0]), song_count(rng, 10, 1, t[1]), song_count(rng, 1, 5, t[2])]}
+        if kind == "colors":
+            cols = [next(c for c in COLORS if c[0] == n) for n in rest.split(",")]
+            s = song_colors(rng, cols)
+            return {"key": key, "theme": "colors", "topic": s["title"], "songs": [s]}
+        if kind == "shapes":
+            shp = [next(x for x in SHAPES if x[0] == n) for n in rest.split(",")]
+            s = song_shapes(rng, shp)
+            return {"key": key, "theme": "colors", "topic": s["title"], "songs": [s]}
+        if kind == "colors-full":
+            cpart, spart = rest.split("|")
+            cols = [next(c for c in COLORS if c[0] == n) for n in cpart.split(",")]
+            shp = [next(x for x in SHAPES if x[0] == n) for n in spart.split(",")]
+            return {"key": key, "theme": "colors", "topic": "Colors & Shapes Songs",
+                    "songs": [song_colors(rng, cols[:4]), song_shapes(rng, shp), song_colors(rng, cols[4:])]}
+        if kind == "animals":
+            an = [next(a for a in ANIMALS if a[0] == n) for n in rest.split(",")]
+            s = song_animals(rng, an)
+            return {"key": key, "theme": "animals", "topic": s["title"], "songs": [s]}
+        if kind == "animals-full":
+            an = [next(a for a in ANIMALS if a[0] == n) for n in rest.split(",")]
+            farm, wild = an[:6], an[6:]
+            songs = [song_animals(rng, farm[:4]), song_animals(rng, wild[:4]), song_animals(rng, farm[4:6] + wild[4:6])]
+            songs[0]["title"] = "Farm Animal Sounds"; songs[1]["title"] = "Wild Animal Sounds"
+            songs[2]["title"] = "More Animal Sounds"
+            return {"key": key, "theme": "animals", "topic": "Animal Sounds Songs", "songs": songs}
+        if kind == "habits":
+            h = rest.split(":")[0]
+            if h not in HABITS:
+                return None
+            s = song_habit(rng, h)
+            return {"key": key, "theme": "habits", "topic": s["title"], "songs": [s]}
+        if kind == "habits-full":
+            hk = [h for h in rest.split(",") if h in HABITS]
+            return {"key": key, "theme": "habits", "topic": "Good Habits Songs", "songs": [song_habit(rng, h) for h in hk]}
+        if kind == "bedtime":
+            k = rest.split(":")[0]
+            s = song_lullaby(rng, k, couplets=3)
+            return {"key": key, "theme": "bedtime", "topic": s["title"], "songs": [s]}
+        if kind == "bedtime-full":
+            lk = rest.split(",")
+            return {"key": key, "theme": "bedtime", "topic": "Bedtime Lullabies", "songs": [song_lullaby(rng, k) for k in lk]}
+    except (StopIteration, ValueError, KeyError):
+        return None
+    return None

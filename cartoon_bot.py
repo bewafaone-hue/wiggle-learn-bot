@@ -35,7 +35,7 @@ except ImportError:
     pass
 
 import songwriter
-from audio import VOICES, build_soundtrack, speak
+from audio import VOICES, build_soundtrack, pick_key, sing_line, speak
 from render import Renderer
 from visuals import ART_STYLES, SAFE_TAIL, generate_image, make_thumbnail
 
@@ -55,9 +55,10 @@ DEFAULT_CONFIG = {
         "1800": {"label": "6:00 PM", "format": "short", "theme": "settings"},
         "2015": {"label": "8:15 PM", "format": "short", "theme": "bedtime"},
     },
-    "art_style": "bright_3d",
+    "art_style": "picture_book",
     "image_provider": "pollinations",
-    "consistent_characters": True,
+    "consistent_characters": True,   # show Wiggle the caterpillar (drawn by code, always identical)
+    "singing": True,                 # turn the voice into real singing on the beat
     "voice": "en-US-AnaNeural",
     "voice_style": "cheerful",
     "lyrics_source": "builtin",
@@ -176,13 +177,25 @@ def build_timeline(ep, fmt, clips, bar):
         t += card_len
         for li, line in enumerate(song["lines"]):
             dur = clips[line["text"]][0]
-            nb = max(1, math.ceil((dur + 0.3) / bar))
-            items.append({"type": "line", "song": si, "line": li, "start": t, "end": t + nb * bar, "voice_at": t + 0.08})
+            nb = max(1, math.ceil((dur + 0.15) / bar))
+            items.append({"type": "line", "song": si, "line": li, "start": t, "end": t + nb * bar, "voice_at": t + 0.02})
             t += nb * bar
     outro = clips[OUTRO["bedtime" if ep["theme"] == "bedtime" else "default"]]
     end_len = max(2 * bar, outro[0] + 1.6, 4.5)
     items.append({"type": "end", "start": t, "end": t + end_len, "voice_at": t + 0.3})
     return {"items": items, "duration": t + end_len}
+
+
+def honest_topic(ep):
+    """Title topic that matches the songs really in the video (e.g. 'ABC Song A to M')."""
+    songs = ep["songs"]
+    if ep["theme"] == "abc":
+        first = songs[0]["title"].split("to")[0].split(":")[-1].strip()
+        last = songs[-1]["title"].split("to")[-1].strip()
+        return f"ABC Song {first} to {last}"
+    if len(songs) == 1:
+        return songs[0]["title"]
+    return ep["topic"]
 
 
 def fit_length(ep, fmt, clips, bar):
@@ -202,8 +215,19 @@ def fit_length(ep, fmt, clips, bar):
             song["lines"] = [l for i, l in enumerate(song["lines"]) if i not in cut]
             tl = build_timeline(ep, fmt, clips, bar)
     else:
-        while tl["duration"] > 300 and len(ep["songs"]) > 1:
-            ep["songs"].pop()
+        while tl["duration"] > 300:
+            cut_done = False
+            for song in ep["songs"]:
+                mid = [i for i, l in enumerate(song["lines"][:-2]) if l["kind"] == "chorus"]
+                if mid:
+                    song["lines"] = [l for i, l in enumerate(song["lines"]) if i not in set(mid[:2])]
+                    cut_done = True
+                    break
+            if not cut_done:
+                if len(ep["songs"]) <= 1:
+                    break
+                ep["songs"].pop()
+                ep["topic"] = honest_topic(ep)
             tl = build_timeline(ep, fmt, clips, bar)
         n = 0
         while tl["duration"] < 120 and n < 3:  # too short? sing a song again
@@ -274,101 +298,68 @@ def upload_to_youtube(video, title, description, tags, cfg, thumbnail=None):
 
 
 # ---------------------------------------------------------------- main
-def main():
-    ap = argparse.ArgumentParser(description="Wiggle & Learn TV cartoon maker")
-    ap.add_argument("--format", choices=["short", "full", "mix"], help="short / full / mix (random)")
-    ap.add_argument("--slot", help="schedule slot name, e.g. 0730 (settings for that slot come from config.json)")
-    ap.add_argument("--theme", help="abc, counting, colors, animals, bedtime, habits or random")
-    ap.add_argument("--style", help="art style: " + ", ".join(ART_STYLES))
-    ap.add_argument("--images", help="pollinations / openai / builtin")
-    ap.add_argument("--no-upload", action="store_true", help="make the video only (for testing)")
-    ap.add_argument("--seed", type=int)
-    ap.add_argument("--allow-silent-voice", action="store_true", help=argparse.SUPPRESS)
-    args = ap.parse_args()
-
-    cfg = load_config()
-    slot = cfg["slots"].get(args.slot or "", {})
-    fmt = args.format or slot.get("format") or "short"
-    if slot.get("format") in ("short", "full", "mix") and args.slot:
-        fmt = slot["format"]  # what you chose in the dashboard wins over the workflow default
-    if fmt == "mix":
-        fmt = random.choice(["short", "full"])
-    theme = args.theme or (slot.get("theme") if slot.get("theme") not in (None, "", "settings") else cfg["theme"])
-
-    history = load_log()
-    used = {p["key"] for p in history["posted"]}
-    recent = [p["theme"] for p in history["posted"][-3:]]
-    seed = args.seed if args.seed is not None else int(time.time())
-    rng = random.Random(seed)
-    if theme in (None, "", "random"):
-        pool = [t for t in cfg.get("random_themes", []) if t in songwriter.THEMES] or list(songwriter.THEMES)
-        theme = rng.choice([t for t in pool if t not in recent[-1:]] or pool)
-
-    log(f"=== Wiggle & Learn TV | format={fmt} | theme={theme} | slot={args.slot or '-'} ===")
-    ep = None
-    if cfg.get("lyrics_source") == "ai":
-        ep = ai_episode(theme, fmt, used)
-    if ep is None:
-        ep = songwriter.pick_episode(theme, fmt, used, seed=seed)
+def make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=None, remake_of=None):
+    """Make one video for an episode, upload it (unless --no-upload) and log it."""
     log(f"Episode: {ep['topic']}  ({sum(len(s['lines']) for s in ep['songs'])} lines, {len(ep['songs'])} song(s))")
-
-    run = OUT / dt.datetime.now().strftime("run_%Y%m%d_%H%M%S")
+    run = OUT / dt.datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
     (run / "voice").mkdir(parents=True, exist_ok=True)
     short = fmt == "short"
     W, H = (1080, 1920) if short else (1920, 1080)
 
-    # ---- voice
+    # ---- voice + music settings
     lullaby = theme == "bedtime"
     voice = cfg.get("voice", "en-US-AnaNeural")
     if voice == "random":
         voice = rng.choice(list(VOICES))
     style = "gentle" if lullaby else cfg.get("voice_style", "cheerful")
-    bpm = 72 if lullaby else rng.choice([100, 104, 108])
+    bpm = 76 if lullaby else rng.choice([96, 100, 104])
     bar = 4 * 60 / bpm
-    log(f"Voice: {voice} ({style}), music {bpm} BPM")
-    clips = {}  # text -> (duration, word timings, wav path). Repeated lines (chorus) are recorded once.
+    base_seed = rng.randint(1, 10 ** 6)
+    mood = "lullaby" if lullaby else "happy"
+    key_root = pick_key(mood, base_seed)
+    singing = bool(cfg.get("singing", True))
+    log(f"Voice: {voice} ({'singing' if singing else style}), music {bpm} BPM")
+    clips = {}  # text -> (duration, word timings, wav path). Repeated lines (chorus) are made once.
+    sung_count = [0]
 
-    def say(text):
+    def say(text, sung):
         if text in clips:
             return
         wav = run / "voice" / f"line{len(clips):03d}.wav"
-        dur, words = speak(text, voice, style, wav, allow_silent=args.allow_silent_voice)
+        if sung and singing:
+            dur, words, ok = sing_line(text, voice, "singing", wav, bpm, key_root, gentle=lullaby,
+                                       allow_silent=args.allow_silent_voice)
+            sung_count[0] += int(ok)
+        else:
+            dur, words = speak(text, voice, style, wav, allow_silent=args.allow_silent_voice)
         clips[text] = (dur, words, str(wav))
 
     for song in ep["songs"]:
-        say(intro_text(theme, song))
+        say(intro_text(theme, song), False)
         for line in song["lines"]:
-            say(line["text"])
-    say(OUTRO["bedtime" if lullaby else "default"])
-    log(f"Voice clips made: {len(clips)}")
+            say(line["text"], True)
+    say(OUTRO["bedtime" if lullaby else "default"], False)
+    log(f"Voice clips made: {len(clips)} ({sung_count[0]} sung)")
 
     tl = fit_length(ep, fmt, clips, bar)
     log(f"Video length: {tl['duration']:.1f} s")
 
     # ---- pictures
-    style_key = args.style or cfg.get("art_style", "bright_3d")
-    style_txt = ART_STYLES.get(style_key, ART_STYLES["bright_3d"])
+    style_key = args.style or cfg.get("art_style", "picture_book")
+    style_txt = ART_STYLES.get(style_key, ART_STYLES["picture_book"])
     provider = args.images or cfg.get("image_provider", "pollinations")
     gw, gh = (720, 1280) if short else (1280, 720)
-    base_seed = rng.randint(1, 10 ** 6)
-    scene_imgs = {}
-    scenes = []
+    scene_imgs, scenes = {}, []
     for song in ep["songs"]:
         for line in song["lines"]:
-            if line["scene_id"] not in scene_imgs and line["scene_id"] not in [s[0] for s in scenes]:
+            if line["scene_id"] not in [x[0] for x in scenes]:
                 scenes.append((line["scene_id"], line))
     log(f"Pictures to make: {len(scenes)} ({provider}, {style_key})")
     for n, (sid, line) in enumerate(scenes, 1):
-        if cfg.get("consistent_characters", True):
-            cast = "; ".join(songwriter.CAST[c] for c in line.get("cast", []))
-            who = f"Featuring the recurring characters (keep their look exactly the same): {cast}."
-            seed_i = base_seed
-        else:
-            who = "With cute friendly cartoon animal friends."
-            seed_i = base_seed + n
-        night = " Soft night-time lighting, calm and sleepy mood." if lullaby else ""
-        prompt = f"{style_txt}. Scene: {line['scene']}.{night} {who} {SAFE_TAIL}"
-        scene_imgs[sid] = str(generate_image(prompt, gw, gh, seed_i, provider, OUT / "cache", theme=theme,
+        night = " Soft night-time colors, calm and sleepy." if lullaby else ""
+        # One clear subject, no AI-drawn characters (those come out strange). Wiggle is added by code.
+        prompt = f"{style_txt}. {line['scene']}.{night} {SAFE_TAIL}"
+        scene_imgs[sid] = str(generate_image(prompt, gw, gh, base_seed + n, provider, OUT / "cache", theme=theme,
                                              scene_hint=line["scene"], log=log))
         log(f"   picture {n}/{len(scenes)} ok")
 
@@ -378,8 +369,7 @@ def main():
         if it["type"] == "title":
             song = ep["songs"][it["song"]]
             img = scene_imgs[song["lines"][0]["scene_id"]]
-            visuals.append({"start": it["start"], "end": it["end"], "img": img, "sid": f"title{it['song']}",
-                            "motion_seed": base_seed + it["song"]})
+            visuals.append({"start": it["start"], "end": it["end"], "img": img, "sid": f"title{it['song']}"})
             cards.append({"start": it["start"], "end": it["end"], "text": song["title"].split(":")[0],
                           "sub": song["title"].split(":")[1].strip() if ":" in song["title"] else cfg["channel_name"]})
             placements.append((it["voice_at"], clips[intro_text(theme, song)][2]))
@@ -394,7 +384,7 @@ def main():
             placements.append((it["voice_at"], wav))
             if cfg.get("show_captions", True):
                 captions.append({"start": it["start"], "end": it["end"] - 0.05,
-                                 "words": [(it["voice_at"] + s, it["voice_at"] + e, w) for s, e, w in words]})
+                                 "words": [(it["voice_at"] + a, it["voice_at"] + b, w) for a, b, w in words]})
             if line.get("big"):
                 if glyphs and glyphs[-1]["text"] == line["big"] and abs(glyphs[-1]["end"] - it["start"]) < 0.01:
                     glyphs[-1]["end"] = it["end"]
@@ -403,8 +393,7 @@ def main():
                                    "color": line.get("big_color")})
         else:  # end card
             last = ep["songs"][-1]["lines"][-1]["scene_id"]
-            visuals.append({"start": it["start"], "end": it["end"], "img": scene_imgs[last], "sid": "end",
-                            "motion_seed": 7})
+            visuals.append({"start": it["start"], "end": it["end"], "img": scene_imgs[last], "sid": "end"})
             cards.append({"start": it["start"], "end": it["end"], "kind": "subscribe",
                           "text": "Sweet dreams!" if lullaby else "Like & Subscribe!", "sub": cfg["channel_name"]})
             placements.append((it["voice_at"], clips[OUTRO["bedtime" if lullaby else "default"]][2]))
@@ -413,14 +402,15 @@ def main():
 
     # ---- sound
     log("Making music and mixing the soundtrack...")
-    audio = build_soundtrack(placements, tl["duration"], bpm, "lullaby" if lullaby else "happy",
-                             cfg.get("music_volume", 0.35), run, seed=base_seed)
+    audio = build_soundtrack(placements, tl["duration"], bpm, mood, cfg.get("music_volume", 0.35), run,
+                             seed=base_seed, root=key_root)
 
     # ---- video
     safe = re.sub(r"[^A-Za-z0-9]+", "_", ep["topic"]).strip("_")[:40]
     out = run / f"{fmt}_{safe}.mp4"
     log(f"Rendering {W}x{H} video...")
-    Renderer(W, H, 30, cfg.get("watermark_text", ""), short=short).render(
+    Renderer(W, H, 30, cfg.get("watermark_text", ""), short=short,
+             mascot=cfg.get("consistent_characters", True), bpm=bpm, sleepy=lullaby).render(
         visuals, captions, glyphs, cards, tl["duration"], audio, out, log=log)
     log(f"Video ready: {out}")
     (OUT / "latest.txt").write_text(str(out), encoding="utf-8")
@@ -435,18 +425,86 @@ def main():
     (run / "youtube_info.txt").write_text(f"{title}\n\n{description}\n\nTags: {', '.join(tags)}", encoding="utf-8")
     log(f"Title: {title}")
 
-    entry = {"key": ep["key"], "theme": theme, "format": fmt, "topic": ep["topic"], "slot": args.slot,
+    entry = {"key": ep["key"], "theme": theme, "format": fmt, "topic": ep["topic"], "slot": slot_name,
              "date": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "video_id": None}
+    if remake_of:
+        entry["remake_of"] = remake_of
     if args.no_upload:
         log("--no-upload: video NOT posted. Open the file above to watch it.")
-        return out
+        return out, None
     vid = upload_to_youtube(out, title, description, tags, cfg, thumb)
     entry["video_id"] = vid
     history["posted"].append(entry)
+    if remake_of:
+        for p in history["posted"]:
+            if p.get("video_id") == remake_of:
+                p["replaced_by"] = vid
     LOG.write_text(json.dumps(history, indent=2), encoding="utf-8")
     link = f"https://youtube.com/shorts/{vid}" if short else f"https://youtu.be/{vid}"
     log(f"Uploaded! {link}")
-    return out
+    return out, vid
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Wiggle & Learn TV cartoon maker")
+    ap.add_argument("--format", choices=["short", "full", "mix"], help="short / full / mix (random)")
+    ap.add_argument("--slot", help="schedule slot name, e.g. 0730 (settings for that slot come from config.json)")
+    ap.add_argument("--theme", help="abc, counting, colors, animals, bedtime, habits or random")
+    ap.add_argument("--style", help="art style: " + ", ".join(ART_STYLES))
+    ap.add_argument("--images", help="pollinations / openai / builtin")
+    ap.add_argument("--no-upload", action="store_true", help="make the video only (for testing)")
+    ap.add_argument("--seed", type=int)
+    ap.add_argument("--remake-all", action="store_true",
+                    help="make NEW fixed versions of every posted video that hasn't been remade yet")
+    ap.add_argument("--remake-limit", type=int, default=0, help="with --remake-all: only this many (0 = all)")
+    ap.add_argument("--allow-silent-voice", action="store_true", help=argparse.SUPPRESS)
+    args = ap.parse_args()
+
+    cfg = load_config()
+    history = load_log()
+    seed = args.seed if args.seed is not None else int(time.time())
+    rng = random.Random(seed)
+
+    if args.remake_all:
+        todo = [p for p in history["posted"]
+                if p.get("video_id") and not p.get("replaced_by") and not p.get("remake_of")]
+        if args.remake_limit:
+            todo = todo[: args.remake_limit]
+        log(f"=== Remaking {len(todo)} posted video(s) with the new singing + look ===")
+        made = 0
+        for p in todo:
+            ep = songwriter.episode_from_key(p["key"])
+            if ep is None:
+                log(f"Skipping {p['topic']} ({p['video_id']}) - this song is no longer used.")
+                continue
+            log(f"--- Remake of {p['topic']} (old video {p['video_id']}) ---")
+            make_one(ep, p["format"], ep["theme"], cfg, args, random.Random(p["key"]), history,
+                     slot_name=p.get("slot"), remake_of=p["video_id"])
+            made += 1
+        log(f"Done: {made} video(s) remade.")
+        return
+
+    slot = cfg["slots"].get(args.slot or "", {})
+    fmt = args.format or slot.get("format") or "short"
+    if slot.get("format") in ("short", "full", "mix") and args.slot:
+        fmt = slot["format"]  # what you chose in the dashboard wins over the workflow default
+    if fmt == "mix":
+        fmt = random.choice(["short", "full"])
+    theme = args.theme or (slot.get("theme") if slot.get("theme") not in (None, "", "settings") else cfg["theme"])
+
+    used = {p["key"] for p in history["posted"]}
+    recent = [p["theme"] for p in history["posted"][-3:]]
+    if theme in (None, "", "random"):
+        pool = [t for t in cfg.get("random_themes", []) if t in songwriter.THEMES] or list(songwriter.THEMES)
+        theme = rng.choice([t for t in pool if t not in recent[-1:]] or pool)
+
+    log(f"=== Wiggle & Learn TV | format={fmt} | theme={theme} | slot={args.slot or '-'} ===")
+    ep = None
+    if cfg.get("lyrics_source") == "ai":
+        ep = ai_episode(theme, fmt, used)
+    if ep is None:
+        ep = songwriter.pick_episode(theme, fmt, used, seed=seed)
+    make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=args.slot)
 
 
 if __name__ == "__main__":

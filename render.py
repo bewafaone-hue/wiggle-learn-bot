@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
-from visuals import font, pill_sprite, text_sprite
+from visuals import font, mascot_sprite, pill_sprite, text_sprite
 
 RAINBOW = [(255, 80, 80), (255, 160, 40), (255, 214, 10), (90, 200, 90), (60, 160, 255), (170, 100, 240), (255, 110, 190)]
 
@@ -121,8 +121,11 @@ def button_sprite(kind, size, pressed=False):
 
 # ---------------------------------------------------------------- the renderer
 class Renderer:
-    def __init__(self, W, H, fps, watermark="", short=True):
+    def __init__(self, W, H, fps, watermark="", short=True, mascot=True, bpm=100, sleepy=False):
         self.W, self.H, self.fps, self.short = W, H, fps, short
+        self.beat = 60.0 / bpm
+        self.sleepy = sleepy
+        self.mascot = to_bgra(mascot_sprite(80 if short else 60, sleepy=sleepy)) if mascot else None
         self.cover_cache = {}
         self.wm = to_bgra(pill_sprite(watermark, 34 if short else 30)) if watermark else None
         self.cap_size = 74 if short else 60
@@ -305,6 +308,23 @@ class Renderer:
                 cv2.circle(ov, (int(cx + 90), int(cy + 10)), rr, (255, 255, 255), max(3, int(14 * (1 - since / 0.6))), cv2.LINE_AA)
                 cv2.addWeighted(ov, 0.7, frame, 0.3, 0, dst=frame)
 
+    # --- Wiggle the caterpillar dances on the beat
+    def draw_mascot(self, frame, t):
+        rgb, alpha = self.mascot
+        h, w = alpha.shape[:2]
+        if self.sleepy:
+            dy = math.sin(t * 2 * math.pi / (self.beat * 4)) * 6      # slow, sleepy sway
+            k = 1.0
+        else:
+            ph = (t % self.beat) / self.beat
+            dy = -abs(math.sin(math.pi * ph)) * h * 0.16                 # hop on every beat
+            k = 1 + 0.04 * math.cos(2 * math.pi * ph)                    # little squash
+        if self.short:
+            cx, cy = 40 + w / 2, self.H * 0.56
+        else:
+            cx, cy = self.W - 40 - w / 2, self.H * 0.2
+        blit(frame, scale_sprite(self.mascot, k), cx, cy + dy, 1.0)
+
     # --- main loop
     def render(self, visuals, captions, glyphs, cards, duration, audio_path, out_path, log=print):
         W, H, fps = self.W, self.H, self.fps
@@ -337,6 +357,8 @@ class Renderer:
             for j, cap in enumerate(captions):
                 if cap["start"] - 0.15 <= t < cap["end"]:
                     self.draw_caption(frame, j, cap, t)
+            if self.mascot is not None and not any(c["start"] <= t < c["end"] for c in cards):
+                self.draw_mascot(frame, t)
             if self.wm is not None:
                 h, w = self.wm[1].shape[:2]
                 blit(frame, self.wm, 36 + w / 2, (70 if self.short else 34) + h / 2, 0.9)

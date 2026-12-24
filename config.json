@@ -35,7 +35,7 @@
       "theme": "bedtime"
     }
   },
-  "art_style": "bright_3d",
+  "art_style": "picture_book",
   "image_provider": "pollinations",
   "consistent_characters": true,
   "voice": "en-US-AnaNeural",
@@ -65,5 +65,6 @@
   "privacy": "public",
   "made_for_kids": true,
   "contains_synthetic_media": false,
-  "category_id": "27"
+  "category_id": "27",
+  "singing": true
 }

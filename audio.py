@@ -18,6 +18,8 @@ from pathlib import Path
 
 import numpy as np
 
+import sing as singer
+
 SR = 44100
 
 VOICES = {
@@ -36,6 +38,7 @@ VOICE_STYLES = {
     "cheerful": ("+0%", "+10Hz"),
     "playful": ("+6%", "+22Hz"),
     "sing-song": ("-6%", "+16Hz"),
+    "singing": ("-8%", "+0Hz"),
     "gentle": ("-14%", "-2Hz"),
 }
 
@@ -201,16 +204,23 @@ def _add(buf, start_s, clip):
     buf[i:j] += clip[: j - i]
 
 
-def make_music(duration, bpm, mood, seed=0):
-    """mood: 'happy' or 'lullaby'. Returns mono float32 array."""
+def pick_key(mood, seed=0):
+    """Musical key for the song (the singing melody uses the same key)."""
+    r = random.Random(seed * 7 + 1)
+    key = r.choice(["C", "D", "F", "G"]) if mood == "happy" else r.choice(["C", "F", "G"])
+    return 60 + NOTE[key] - (12 if NOTE[key] > 5 else 0)
+
+
+def make_music(duration, bpm, mood, seed=0, root=None):
+    """mood: 'happy' or 'lullaby'. root = MIDI note of the key. Returns mono float32 array."""
     rng = np.random.default_rng(seed)
     r = random.Random(seed)
     beat = 60.0 / bpm
     n = int((duration + 2) * SR)
     buf = np.zeros(n, dtype=np.float64)
 
-    key = r.choice(["C", "D", "F", "G"]) if mood == "happy" else r.choice(["C", "F", "G"])
-    root = 60 + NOTE[key] - (12 if NOTE[key] > 5 else 0)
+    if root is None:
+        root = pick_key(mood, seed)
     # chord progressions (scale degrees as semitone offsets from the key root)
     chords_happy = [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]        # I V vi IV
     chords_alt = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]]           # I IV V I
@@ -291,7 +301,26 @@ def read_wav(path):
     return a
 
 
-def build_soundtrack(placements, duration, bpm, mood, music_volume, workdir, seed=0):
+def sing_line(text, voice, style, out_wav, bpm, key_root, gentle=False, allow_silent=False):
+    """Make the voice SING one lyric line on the beat. Returns (duration, word_times, sung?)."""
+    out_wav = Path(out_wav)
+    spoken_wav = out_wav.with_name(out_wav.stem + "_spoken.wav")
+    dur, words = speak(text, voice, style, spoken_wav, allow_silent=allow_silent)
+    eighth = 60.0 / bpm / 2
+    x = read_wav(spoken_wav)
+    try:
+        y, new_words, total = singer.sing(x, SR, words, eighth, key_root, hold_beats=1.0, text=text, gentle=gentle)
+    except Exception as e:
+        print(f"   ! singing failed for '{text[:30]}...' ({e}) - using the talking voice", flush=True)
+        y = None
+    if y is None:
+        write_wav(out_wav, x)
+        return dur, words, False
+    write_wav(out_wav, y)
+    return total, new_words, True
+
+
+def build_soundtrack(placements, duration, bpm, mood, music_volume, workdir, seed=0, root=None):
     """placements: [(start_seconds, wav_path), ...]. Writes final AAC-ready wav and returns its path."""
     workdir = Path(workdir)
     voice = np.zeros(int(duration * SR) + SR, dtype=np.float32)
@@ -302,11 +331,11 @@ def build_soundtrack(placements, duration, bpm, mood, music_volume, workdir, see
     voice = voice[: int(duration * SR)]
     vpath, mpath, out = workdir / "voice.wav", workdir / "music.wav", workdir / "soundtrack.wav"
     write_wav(vpath, voice * 0.95)
-    write_wav(mpath, make_music(duration, bpm, mood, seed))
+    write_wav(mpath, make_music(duration, bpm, mood, seed, root))
     mv = max(0.02, min(1.0, float(music_volume)))
     # music gets a little echo, and ducks (gets quieter) while the voice is singing
     filt = (f"[1:a]aecho=0.8:0.6:60:0.18,volume={mv}[m];"
-            f"[0:a]aecho=0.8:0.5:40:0.12,asplit=2[v1][v2];"
+            f"[0:a]chorus=0.6:0.9:40|55:0.3|0.25:0.25|0.3:1.8|2.2,aecho=0.8:0.5:40:0.12,asplit=2[v1][v2];"
             f"[m][v2]sidechaincompress=threshold=0.04:ratio=4:attack=20:release=300[md];"
             f"[v1][md]amix=inputs=2:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11[out]")
     _ffmpeg("-i", str(vpath), "-i", str(mpath), "-filter_complex", filt, "-map", "[out]",

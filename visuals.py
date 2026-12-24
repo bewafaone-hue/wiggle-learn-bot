@@ -27,13 +27,14 @@ BASE = Path(__file__).resolve().parent
 FONT = BASE / "fonts" / "Fredoka.ttf"
 
 ART_STYLES = {
+    "picture_book": "simple flat children's picture book illustration, hand-drawn look with soft pencil outlines, gentle paper texture, warm limited color palette, one clear subject in the middle, calm uncluttered background",
     "bright_3d": "bright colorful 3D animated children's cartoon, glossy soft rounded shapes, big expressive eyes, warm soft lighting, vibrant saturated colors, high quality 3D render",
     "storybook_2d": "cute 2D children's storybook illustration, soft watercolor and crayon textures, gentle rounded outlines, warm pastel colors",
     "claymation": "cute claymation stop-motion style, handmade plasticine characters with fingerprint texture, miniature set, soft studio lighting",
     "flat_vector": "cute flat vector cartoon for toddlers, simple bold shapes, thick clean outlines, bright primary colors",
 }
-SAFE_TAIL = ("made for toddlers and preschoolers, friendly happy faces, simple clean composition, "
-             "no text, no letters, no words, no numbers, no watermark, no logo")
+SAFE_TAIL = ("cute and friendly for toddlers, simple shapes, "
+             "no text, no letters, no words, no numbers, no watermark, no logo, no people")
 
 
 def font(size, weight="Bold"):
@@ -152,6 +153,20 @@ def draw_caterpillar(d, cx, cy, s, sleepy=False):
     d.polygon([(cx, by), (cx - s * 0.3, by - s * 0.15), (cx - s * 0.3, by + s * 0.15)], fill=(230, 40, 50))
     d.polygon([(cx, by), (cx + s * 0.3, by - s * 0.15), (cx + s * 0.3, by + s * 0.15)], fill=(230, 40, 50))
     d.ellipse([cx - s * 0.07, by - s * 0.07, cx + s * 0.07, by + s * 0.07], fill=(180, 20, 30))
+
+
+def mascot_sprite(size=64, sleepy=False):
+    """Wiggle the caterpillar on a transparent background (always drawn exactly the same)."""
+    s = size
+    W, H = int(s * 4.6), int(s * 2.7)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    draw_caterpillar(d, W - s * 0.85, H - s * 1.05, s, sleepy=sleepy)
+    # soft white outline so Wiggle stands out on any picture
+    a = img.split()[3].filter(ImageFilter.MaxFilter(9))
+    halo = Image.new("RGBA", (W, H), (255, 255, 255, 0))
+    halo.putalpha(a.point(lambda p: 230 if p > 0 else 0))
+    return Image.alpha_composite(halo, img)
 
 
 def draw_builtin_scene(w, h, theme, seed, hint=""):
