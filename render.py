@@ -54,6 +54,32 @@ def scale_sprite(sprite, k):
             cv2.resize(alpha, (nw, nh), interpolation=cv2.INTER_LINEAR)[:, :, None])
 
 
+def xform(sprite, sx, sy, angle=0.0):
+    """Stretch (sx, sy) and turn (degrees) a sprite around its centre."""
+    rgb, alpha = sprite
+    if abs(sx - 1) < 0.005 and abs(sy - 1) < 0.005 and abs(angle) < 0.2:
+        return sprite
+    h, w = alpha.shape[:2]
+    a = math.radians(angle)
+    ca, sa = math.cos(a), math.sin(a)
+    nw = int(abs(w * sx * ca) + abs(h * sy * sa)) + 2
+    nh = int(abs(w * sx * sa) + abs(h * sy * ca)) + 2
+    M = np.float32([[sx * ca, -sy * sa, 0], [sx * sa, sy * ca, 0]])
+    M[0, 2] = nw / 2 - (M[0, 0] * w / 2 + M[0, 1] * h / 2)
+    M[1, 2] = nh / 2 - (M[1, 0] * w / 2 + M[1, 1] * h / 2)
+    r = cv2.warpAffine(rgb, M, (nw, nh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    al = cv2.warpAffine(alpha, M, (nw, nh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    return r, al.reshape(nh, nw, 1)
+
+
+def load_sprite(path, size):
+    img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    img = cv2.resize(img, (int(size), int(size)), interpolation=cv2.INTER_AREA)
+    if img.shape[2] == 3:
+        img = np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
+    return img[:, :, :3].astype(np.float32), img[:, :, 3:4].astype(np.float32) / 255.0
+
+
 def ease_out_back(x):
     c1, c3 = 1.70158, 2.70158
     x = min(1.0, max(0.0, x))
@@ -127,6 +153,7 @@ class Renderer:
         self.sleepy = sleepy
         self.mascot = to_bgra(mascot_sprite(80 if short else 60, sleepy=sleepy)) if mascot else None
         self.cover_cache = {}
+        self.flat = False   # True = flat cartoon scenes (Wiggle stands on the grass)
         self.wm = to_bgra(pill_sprite(watermark, 34 if short else 30)) if watermark else None
         self.cap_size = 74 if short else 60
         self.cap_cache = {}
@@ -143,6 +170,8 @@ class Renderer:
         return self.cover_cache[path]
 
     def moving_picture(self, seg, t):
+        if seg.get("layers"):
+            return self.cartoon_picture(seg, t)
         src = self.cover(seg["img"])
         r = random.Random(seg.get("motion_seed", 0))
         mode = seg.setdefault("mode", r.choice(["in", "out", "left", "right", "in", "up"]))
@@ -165,6 +194,81 @@ class Renderer:
         py = min(max(py, H / (2 * s)), H - H / (2 * s))
         M = np.float32([[s, 0, W / 2 - s * px], [0, s, H / 2 - s * py]])
         return cv2.warpAffine(src, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+    # --- flat cartoon scene: background + animated objects (see art.py)
+    def scene_parts(self, seg):
+        if "_parts" not in seg:
+            L = seg["layers"]
+            bg = cv2.imread(L["bg"])
+            r = random.Random(seg.get("motion_seed", 0))
+            items = []
+            for o in L["items"]:
+                sp = load_sprite(o["file"], o["size"])
+                items.append(dict(o, sprite=sp, phase=r.uniform(0, 6.28)))
+            clouds = []
+            if L.get("clouds"):
+                from art import cloud_sprite
+                for k in range(3 if self.short else 4):
+                    wdt = self.W * r.uniform(0.22, 0.32) * (1 if self.short else 0.6)
+                    clouds.append({"sprite": to_bgra(cloud_sprite(wdt, L.get("night"))),
+                                   "x": r.uniform(0, self.W), "y": self.H * r.uniform(0.06, 0.3),
+                                   "v": self.W * r.uniform(0.012, 0.03) * (0.5 if L.get("night") else 1)})
+            shadow = Image.new("RGBA", (200, 60), (0, 0, 0, 0))
+            ImageDraw.Draw(shadow).ellipse([4, 4, 196, 56], fill=(0, 0, 0, 70))
+            seg["_parts"] = {"bg": bg, "items": items, "clouds": clouds, "shadow": to_bgra(shadow)}
+        return seg["_parts"]
+
+    def cartoon_picture(self, seg, t):
+        P = self.scene_parts(seg)
+        W, H = self.W, self.H
+        u = smooth((t - seg["start"]) / max(0.1, seg["end"] - seg["start"]))
+        s = 1 + 0.035 * u                                   # very gentle push-in
+        M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * 0.6 * (1 - s)]])
+        frame = cv2.warpAffine(P["bg"], M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        for c in P["clouds"]:
+            cw = c["sprite"][1].shape[1]
+            x = (c["x"] + c["v"] * t) % (W + cw) - cw / 2
+            blit(frame, c["sprite"], x, c["y"], 0.95)
+        beat = self.beat
+        for i, o in enumerate(P["items"]):
+            age = t - seg["start"] - max(0.0, o["delay"])
+            if o["delay"] >= 0 and age < 0:
+                continue
+            pop = 1.0 if o["delay"] < 0 else ease_out_back(age / 0.45)
+            if pop <= 0.02:
+                continue
+            size, x, y = o["size"], o["x"], o["y"]
+            kind = o["kind"]
+            sx = sy = pop
+            ang, dy, dx, lift = 0.0, 0.0, 0.0, 0.0
+            if kind == "hop":
+                ph = ((t + (i % 2) * beat) % (2 * beat)) / (2 * beat)   # neighbours take turns
+                lift = abs(math.sin(math.pi * ph))
+                dy = -lift * size * 0.13
+                squash = (1 - lift) ** 8
+                sx *= 1 + 0.10 * squash
+                sy *= 1 - 0.10 * squash
+                ang = math.sin(2 * math.pi * ph) * 4
+            elif kind == "float":
+                dy = math.sin(2 * math.pi * t / (beat * 4) + o["phase"]) * size * 0.07
+                ang = math.sin(2 * math.pi * t / (beat * 6) + o["phase"]) * 6
+            elif kind == "swim":
+                dx = math.sin(2 * math.pi * t / (beat * 8) + o["phase"]) * size * 0.35
+                dy = math.sin(2 * math.pi * t / (beat * 3) + o["phase"]) * size * 0.06
+                ang = math.cos(2 * math.pi * t / (beat * 3) + o["phase"]) * 5
+            else:  # sway (sleepy)
+                ang = math.sin(2 * math.pi * t / (beat * 8) + o["phase"]) * 4
+                br = 1 + 0.025 * math.sin(2 * math.pi * t / (beat * 4) + o["phase"])
+                sx *= br
+                sy *= br
+            if kind in ("hop", "sway"):
+                sh = scale_sprite(P["shadow"], size * 0.75 * (1 - 0.35 * lift) * pop / 200)
+                blit(frame, sh, x + dx, y + size * 0.47, 1.0)
+            sp = xform(o["sprite"], sx, sy, ang)
+            bottom = y + size / 2
+            cy = bottom - size * sy / 2 + dy if kind == "hop" else y + dy
+            blit(frame, sp, x + dx, cy)
+        return frame
 
     # --- captions
     def caption_layout(self, idx, cap):
@@ -320,7 +424,7 @@ class Renderer:
             dy = -abs(math.sin(math.pi * ph)) * h * 0.16                 # hop on every beat
             k = 1 + 0.04 * math.cos(2 * math.pi * ph)                    # little squash
         if self.short:
-            cx, cy = 40 + w / 2, self.H * 0.56
+            cx, cy = 30 + w / 2, self.H * (0.62 if self.flat else 0.56) - (h * 0.3 if self.flat else 0)
         else:
             cx, cy = self.W - 40 - w / 2, self.H * 0.2
         blit(frame, scale_sprite(self.mascot, k), cx, cy + dy, 1.0)

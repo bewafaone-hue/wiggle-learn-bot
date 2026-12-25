@@ -36,7 +36,7 @@
     }
   },
   "art_style": "picture_book",
-  "image_provider": "pollinations",
+  "image_provider": "cartoon",
   "consistent_characters": true,
   "voice": "en-US-AnaNeural",
   "voice_style": "cheerful",

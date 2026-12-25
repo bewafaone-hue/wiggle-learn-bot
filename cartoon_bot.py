@@ -37,6 +37,7 @@ except ImportError:
 import songwriter
 from audio import VOICES, build_soundtrack, pick_key, sing_line, speak
 from render import Renderer
+from art import ART_CREDIT, build_scene
 from visuals import ART_STYLES, SAFE_TAIL, generate_image, make_thumbnail
 
 BASE = Path(__file__).resolve().parent
@@ -56,7 +57,7 @@ DEFAULT_CONFIG = {
         "2015": {"label": "8:15 PM", "format": "short", "theme": "bedtime"},
     },
     "art_style": "picture_book",
-    "image_provider": "pollinations",
+    "image_provider": "cartoon",   # cartoon = flat hand-made style drawn in code (no AI); pollinations / openai = AI pictures
     "consistent_characters": True,   # show Wiggle the caterpillar (drawn by code, always identical)
     "singing": True,                 # turn the voice into real singing on the beat
     "voice": "en-US-AnaNeural",
@@ -347,15 +348,19 @@ def make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=None, remake_of=
     # ---- pictures
     style_key = args.style or cfg.get("art_style", "picture_book")
     style_txt = ART_STYLES.get(style_key, ART_STYLES["picture_book"])
-    provider = args.images or cfg.get("image_provider", "pollinations")
+    provider = args.images or cfg.get("image_provider", "cartoon")
     gw, gh = (720, 1280) if short else (1280, 720)
-    scene_imgs, scenes = {}, []
+    scene_imgs, scene_layers, scenes = {}, {}, []
     for song in ep["songs"]:
         for line in song["lines"]:
             if line["scene_id"] not in [x[0] for x in scenes]:
                 scenes.append((line["scene_id"], line))
     log(f"Pictures to make: {len(scenes)} ({provider}, {style_key})")
     for n, (sid, line) in enumerate(scenes, 1):
+        if provider == "cartoon":
+            L = build_scene(line, theme, W, H, short, base_seed + n, OUT / "cache", night=lullaby)
+            scene_layers[sid], scene_imgs[sid] = L, L["img"]
+            continue
         night = " Soft night-time colors, calm and sleepy." if lullaby else ""
         # One clear subject, no AI-drawn characters (those come out strange). Wiggle is added by code.
         prompt = f"{style_txt}. {line['scene']}.{night} {SAFE_TAIL}"
@@ -398,6 +403,13 @@ def make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=None, remake_of=
                           "text": "Sweet dreams!" if lullaby else "Like & Subscribe!", "sub": cfg["channel_name"]})
             placements.append((it["voice_at"], clips[OUTRO["bedtime" if lullaby else "default"]][2]))
     for v in visuals:  # stable motion per segment
+        sid = v["sid"]
+        if sid.startswith("title"):
+            sid = ep["songs"][int(sid[5:])]["lines"][0]["scene_id"]
+        elif sid == "end":
+            sid = ep["songs"][-1]["lines"][-1]["scene_id"]
+        if sid in scene_layers:
+            v["layers"] = scene_layers[sid]
         v["motion_seed"] = int(hashlib.md5(f"{v['sid']}{v['start']}".encode()).hexdigest()[:6], 16)
 
     # ---- sound
@@ -409,9 +421,10 @@ def make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=None, remake_of=
     safe = re.sub(r"[^A-Za-z0-9]+", "_", ep["topic"]).strip("_")[:40]
     out = run / f"{fmt}_{safe}.mp4"
     log(f"Rendering {W}x{H} video...")
-    Renderer(W, H, 30, cfg.get("watermark_text", ""), short=short,
-             mascot=cfg.get("consistent_characters", True), bpm=bpm, sleepy=lullaby).render(
-        visuals, captions, glyphs, cards, tl["duration"], audio, out, log=log)
+    rd = Renderer(W, H, 30, cfg.get("watermark_text", ""), short=short,
+                  mascot=cfg.get("consistent_characters", True), bpm=bpm, sleepy=lullaby)
+    rd.flat = bool(scene_layers)
+    rd.render(visuals, captions, glyphs, cards, tl["duration"], audio, out, log=log)
     log(f"Video ready: {out}")
     (OUT / "latest.txt").write_text(str(out), encoding="utf-8")
     thumb = None
@@ -421,6 +434,8 @@ def make_one(ep, fmt, theme, cfg, args, rng, history, slot_name=None, remake_of=
 
     title = make_title(cfg, fmt, ep)
     description = make_description(cfg, ep)
+    if scene_layers:
+        description = (description + "\n\n" + ART_CREDIT)[:4990]
     tags = [h.lstrip("#") for h in cfg["hashtags"]] + [ep["topic"], "Wiggle and Learn TV"]
     (run / "youtube_info.txt").write_text(f"{title}\n\n{description}\n\nTags: {', '.join(tags)}", encoding="utf-8")
     log(f"Title: {title}")
@@ -451,7 +466,7 @@ def main():
     ap.add_argument("--slot", help="schedule slot name, e.g. 0730 (settings for that slot come from config.json)")
     ap.add_argument("--theme", help="abc, counting, colors, animals, bedtime, habits or random")
     ap.add_argument("--style", help="art style: " + ", ".join(ART_STYLES))
-    ap.add_argument("--images", help="pollinations / openai / builtin")
+    ap.add_argument("--images", help="cartoon (default, no AI) / pollinations / openai / builtin")
     ap.add_argument("--no-upload", action="store_true", help="make the video only (for testing)")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--remake-all", action="store_true",
@@ -492,7 +507,7 @@ def main():
         fmt = random.choice(["short", "full"])
     theme = args.theme or (slot.get("theme") if slot.get("theme") not in (None, "", "settings") else cfg["theme"])
 
-    used = {p["key"] for p in history["posted"]}
+    used = [p["key"] for p in history["posted"]]  # in posting order (oldest first)
     recent = [p["theme"] for p in history["posted"][-3:]]
     if theme in (None, "", "random"):
         pool = [t for t in cfg.get("random_themes", []) if t in songwriter.THEMES] or list(songwriter.THEMES)

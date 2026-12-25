@@ -85,15 +85,17 @@ COUNT_THINGS = [  # (singular, plural, action, setting)
     ("big red apple", "big red apples", "fall down from the tree", "an apple orchard"),
     ("toy car", "toy cars", "zoom, zoom, zoom", "a playroom race track"),
 ]
+# words with no cartoon picture yet: kept so old episodes can be rebuilt, never picked for new songs
+NO_PICK = {"igloo", "quilt", "quail", "wagon", "yak", "zipper", "zoo", "x-ray"}
 NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 COLORS = [  # (color, [things], rgb for the big on-screen swatch)
     ("red", ["strawberry", "fire truck", "ladybug", "apple"], (235, 64, 52)),
-    ("orange", ["carrot", "pumpkin", "orange", "goldfish"], (255, 149, 28)),
-    ("yellow", ["banana", "sunflower", "rubber duck", "sun"], (255, 214, 10)),
+    ("orange", ["carrot", "pumpkin", "orange", "fox"], (255, 149, 28)),
+    ("yellow", ["banana", "sunflower", "chick", "sun"], (255, 214, 10)),
     ("green", ["frog", "leaf", "turtle", "pea pod"], (60, 190, 90)),
-    ("blue", ["whale", "blueberry", "sky", "bird"], (40, 120, 235)),
-    ("purple", ["grapes", "plum", "eggplant", "butterfly"], (150, 80, 210)),
+    ("blue", ["whale", "blueberry", "blue car", "bird"], (40, 120, 235)),
+    ("purple", ["grapes", "purple umbrella", "eggplant"], (150, 80, 210)),
     ("pink", ["flamingo", "piglet", "cupcake", "flower"], (255, 110, 180)),
     ("brown", ["teddy bear", "puppy", "acorn", "tree trunk"], (140, 90, 50)),
 ]
@@ -166,6 +168,26 @@ HABITS = {
 }
 
 LULLABY_COUPLETS = {
+    "stars": ("a deep blue night sky full of twinkling stars", [
+        "Little stars are shining bright,", "Saying hello to the quiet night.",
+        "One by one they softly glow,", "Twinkle high and twinkle low.",
+        "Make a wish and hold it tight,", "Stars will keep you safe tonight.",
+        "Close your eyes and count them slow,", "Into dreamland off you go."]),
+    "teddy": ("a cozy bedroom with a teddy bear on the bed and a soft night light", [
+        "Teddy bear is fast asleep,", "Snuggled up without a peep.",
+        "Books are resting on the shelf,", "Teddy's sleeping by himself.",
+        "Blanket soft and pillow white,", "Hug your teddy, hold him tight.",
+        "Little lamp is glowing low,", "Time to sleep, now off we go."]),
+    "rain": ("soft rain falling from gentle clouds in a twilight sky", [
+        "Pitter, patter, gentle rain,", "Tapping on the window pane.",
+        "Little drops are falling slow,", "Helping all the flowers grow.",
+        "Clouds are humming soft and low,", "Rocking you to sleep just so.",
+        "When the morning sun comes through,", "A rainbow will be there for you."]),
+    "forest": ("a quiet forest at night with a big round moon", [
+        "The forest whispers, hush, hush, hush,", "No more hurry, no more rush.",
+        "The owl says hoo from up so high,", "Singing you a lullaby.",
+        "The bunnies cuddle in their den,", "Until the sun comes up again.",
+        "The tall trees sway and say good night,", "Sleep now, little one, sleep tight."]),
     "moon": ("a calm moonlit night sky over sleepy hills", [
         "The moon is up, the stars are bright,", "Little friends, it's time to say good night.",
         "The sky is soft, the breeze is slow,", "Close your eyes, and off we go.",
@@ -209,8 +231,10 @@ def a_an(word):
     return ("an " if word[:1].lower() in "aeiou" else "a ") + word
 
 
-def _line(text, scene, cast, scene_id, big=None, big_color=None, kind="verse"):
+def _line(text, scene, cast, scene_id, big=None, big_color=None, kind="verse", art=None):
     d = {"text": text, "scene": scene, "cast": cast, "scene_id": scene_id, "kind": kind}
+    if art:
+        d["art"] = art  # what the flat cartoon picture shows (see art.py)
     if big:
         d["big"] = big
     if big_color:
@@ -218,11 +242,65 @@ def _line(text, scene, cast, scene_id, big=None, big_color=None, kind="verse"):
     return d
 
 
-def _chorus(theme, scene):
+def _chorus(theme, scene, art=None):
     a, b = CHORUS[theme]
     cast = CAST_FOR[theme]
-    return [_line(a, scene, cast, f"chorus-{theme}", kind="chorus"),
-            _line(b, scene, cast, f"chorus-{theme}", kind="chorus")]
+    return [_line(a, scene, cast, f"chorus-{theme}", kind="chorus", art=art),
+            _line(b, scene, cast, f"chorus-{theme}", kind="chorus", art=art)]
+
+
+# where each thing lives in the flat cartoon pictures
+SEA = {"fish", "whale", "octopus", "jellyfish", "tiny fish", "goldfish"}
+SKY = {"airplane", "jet", "rocket", "kite", "rainbow", "sun", "star", "butterfly", "bird"}
+FARM = {"cow", "pig", "goat", "horse", "lamb", "duck", "dog", "cat", "sheep", "chicken", "engine", "train", "egg"}
+WILD = {"alligator", "elephant", "giraffe", "hippo", "kangaroo", "koala", "lion", "monkey", "panda", "tiger", "zebra",
+        "parrot", "snake", "dinosaur", "unicorn"}
+FOOD = {"apple", "banana", "cupcake", "grapes", "ice cream", "juice", "lemon", "muffin", "noodles", "orange", "pizza",
+        "vegetables", "watermelon"}
+TOYS = {"ball", "drum", "guitar", "hat", "key", "robot", "sock", "violin", "xylophone", "yo-yo", "car", "queen"}
+COUNT_PLACE = {"a sunny pond": "pond", "a lily pond": "pond", "a purple night sky": "night", "a farm yard": "farm",
+               "a party in the park": "park", "a flower garden": "garden", "a jungle": "jungle",
+               "a green meadow": "meadow", "a blue ocean reef": "reef", "a bright blue sky": "sky",
+               "an apple orchard": "orchard", "a playroom race track": "playroom"}
+ANIMAL_PLACE = {"farm": "farm", "jungle": "jungle", "pond": "pond", "forest": "forest", "garden": "garden"}
+HABIT_PLACE = {"brush-teeth": "bathroom", "wash-hands": "bathroom", "veggies": "kitchen", "tidy-up": "playroom",
+               "sharing": "park", "manners": "park", "get-dressed": "bedroom"}
+LULL_PLACE = {"stars": "night", "teddy": "nightbedroom", "rain": "twilight", "forest": "nightforest", "moon": "night", "ocean": "nightocean", "farm": "nightfarm", "garden": "nightgarden", "clouds": "twilight"}
+
+
+def place_for(name):
+    if name in SEA:
+        return "reef"
+    if name in ("boat", "yacht"):
+        return "ocean"
+    if name in ("moon", "owl"):
+        return "night"
+    if name in SKY:
+        return "sky"
+    if name in FARM:
+        return "farm"
+    if name in WILD:
+        return "jungle"
+    if name in FOOD:
+        return "kitchen"
+    if name in TOYS:
+        return "playroom"
+    if name in ("frog", "duck"):
+        return "pond"
+    if name in ("tree", "bear", "snail", "nest", "insect", "ant", "ladybug", "mouse", "rabbit"):
+        return "forest"
+    return "meadow"
+
+
+def words_art(text):
+    """Objects named in a line of the song (used for habits and lullabies)."""
+    import re as _re
+    from art import KEYWORDS
+    found = []
+    for pat, names in KEYWORDS:
+        if _re.search(pat, text.lower()):
+            found += [n for n in names if n not in found]
+    return found[:3]
 
 
 # ---------------------------------------------------------------- song builders
@@ -230,18 +308,19 @@ def song_abc(rng, letters, objs=None):
     picks = {}
     for i, L in enumerate(letters):
         fixed = [o for o in ABC[L] if objs and i < len(objs) and o[0] == objs[i]]
-        picks[L] = fixed[0] if fixed else rng.choice(ABC[L])
+        picks[L] = fixed[0] if fixed else rng.choice([o for o in ABC[L] if o[0] not in NO_PICK] or ABC[L])
     cast = CAST_FOR["abc"]
     lines, title = [], f"ABC Song: {letters[0]} to {letters[-1]}"
     chorus_scene = "colorful kites flying over a sunny green meadow"
     for i, L in enumerate(letters):
         obj, desc = picks[L]
         scene = f"a {obj}, {desc}"
-        lines.append(_line(f"{L} is for {obj}, {desc}!", scene, cast, f"abc-{L}", big=L))
-        lines.append(_line(f"{L}, {L}, {obj}!", scene, cast, f"abc-{L}", big=L))
+        art = {"place": place_for(obj), "items": [obj]}
+        lines.append(_line(f"{L} is for {obj}, {desc}!", scene, cast, f"abc-{L}", big=L, art=art))
+        lines.append(_line(f"{L}, {L}, {obj}!", scene, cast, f"abc-{L}", big=L, art=art))
         if (i + 1) % 4 == 0 and i != len(letters) - 1:
-            lines += _chorus("abc", chorus_scene)
-    lines += _chorus("abc", chorus_scene)
+            lines += _chorus("abc", chorus_scene, {"place": "meadow", "items": ["kite"], "count": 3})
+    lines += _chorus("abc", chorus_scene, {"place": "meadow", "items": ["kite"], "count": 3})
     key = ",".join(picks[L][0] for L in letters)
     return {"title": title, "lines": lines}, key
 
@@ -256,10 +335,13 @@ def song_count(rng, start, end, thing):
         noun = sing if n == 1 else plur
         verb = action if n != 1 else action  # same action keeps it simple and repeating
         scene = f"exactly {n} cute cartoon {noun} in {setting}"
-        lines.append(_line(f"{word} {noun}, {verb}!", scene, cast, f"count-{n}", big=str(n)))
+        place = COUNT_PLACE.get(setting, "meadow")
+        lines.append(_line(f"{word} {noun}, {verb}!", scene, cast, f"count-{n}", big=str(n),
+                           art={"place": place, "items": [sing], "count": n}))
         if n % 5 == 0 and n != end:
-            lines += _chorus("counting", f"{setting} on a bright sunny day")
-    lines += _chorus("counting", f"{setting} on a bright sunny day")
+            lines += _chorus("counting", f"{setting} on a bright sunny day", {"place": place, "items": [sing, "sparkles"]})
+    lines += _chorus("counting", f"{setting} on a bright sunny day",
+                     {"place": COUNT_PLACE.get(setting, "meadow"), "items": [sing, "sparkles"]})
     title = f"Counting {plur.title()} {start} to {end}"
     return {"title": title, "lines": lines}
 
@@ -270,11 +352,12 @@ def song_colors(rng, colors):
     for name, things, rgb in colors:
         t1, t2 = rng.sample(things, 2)
         scene = f"a cute cartoon {t1} and {a_an(t2)}, both {name}, in a bright playful scene"
+        art = {"place": "playroom" if len(lines) % 4 else "meadow", "items": [t1, t2]}
         lines.append(_line(f"{name.capitalize()}, {name}, what is {name}?", scene, cast, f"color-{name}",
-                           big=name.upper(), big_color=rgb))
+                           big=name.upper(), big_color=rgb, art=art))
         lines.append(_line(f"{a_an(t1).capitalize()} is {name}, and {a_an(t2)} too!", scene, cast, f"color-{name}",
-                           big=name.upper(), big_color=rgb))
-    lines += _chorus("colors", "a rainbow over a meadow full of colorful flowers")
+                           big=name.upper(), big_color=rgb, art=art))
+    lines += _chorus("colors", "a rainbow over a meadow full of colorful flowers", {"place": "meadow", "items": ["rainbow", "palette"]})
     return {"title": "Colors Song: " + ", ".join(c[0].capitalize() for c in colors), "lines": lines}
 
 
@@ -283,11 +366,13 @@ def song_shapes(rng, shapes):
     lines = []
     for shape, thing, how in shapes:
         scene = f"{thing} shaped like a big {shape}, cartoon style, bright colors"
-        lines.append(_line(f"This is {a_an(shape)}, {how}!", scene, cast, f"shape-{shape}", big=shape.upper()))
+        art = {"place": "playroom", "items": [thing]}
+        lines.append(_line(f"This is {a_an(shape)}, {how}!", scene, cast, f"shape-{shape}", big=shape.upper(), art=art))
         lines.append(_line(f"{thing.capitalize()} is {a_an(shape)}, can you find one too?", scene, cast, f"shape-{shape}",
-                           big=shape.upper()))
-    lines += [_line("Shapes, shapes, all around,", "a playground made of big colorful shapes", cast, "chorus-shapes", kind="chorus"),
-              _line("Look at all the shapes we found!", "a playground made of big colorful shapes", cast, "chorus-shapes", kind="chorus")]
+                           big=shape.upper(), art=art))
+    sart = {"place": "park", "items": [s[1] for s in shapes[:3]]}
+    lines += [_line("Shapes, shapes, all around,", "a playground made of big colorful shapes", cast, "chorus-shapes", kind="chorus", art=sart),
+              _line("Look at all the shapes we found!", "a playground made of big colorful shapes", cast, "chorus-shapes", kind="chorus", art=sart)]
     return {"title": "Shapes Song: " + ", ".join(s[0].capitalize() for s in shapes), "lines": lines}
 
 
@@ -296,10 +381,12 @@ def song_animals(rng, animals):
     lines = []
     for animal, sound, place in animals:
         scene = f"a cute friendly cartoon {animal} in {PLACES[place]}"
-        lines.append(_line(f"Here's a little {animal}, what does the {animal} say?", scene, cast, f"animal-{animal}"))
+        art = {"place": ANIMAL_PLACE.get(place, "meadow"), "items": [animal]}
+        lines.append(_line(f"Here's a little {animal}, what does the {animal} say?", scene, cast, f"animal-{animal}", art=art))
         lines.append(_line(f"{sound.capitalize()}, {sound}, {sound}! The {animal} says {sound} today!", scene, cast,
-                           f"animal-{animal}", big=sound.upper() + "!"))
-    lines += _chorus("animals", "lots of happy cartoon animals dancing together in a meadow")
+                           f"animal-{animal}", big=sound.upper() + "!", art=art))
+    lines += _chorus("animals", "lots of happy cartoon animals dancing together in a meadow",
+                     {"place": "meadow", "items": [a[0] for a in animals[:3]]})
     return {"title": "Animal Sounds Song: " + ", ".join(a[0].capitalize() for a in animals), "lines": lines}
 
 
@@ -307,12 +394,15 @@ def song_habit(rng, habit_key):
     title, setting, verses = HABITS[habit_key]
     cast = CAST_FOR["habits"]
     lines = []
+    place = HABIT_PLACE.get(habit_key, "meadow")
     for i, v in enumerate(verses):
         scene = f"{setting}, the characters happily doing this: {v.rstrip('!')}"
-        lines.append(_line(v, scene, cast, f"habit-{habit_key}-{i // 2}"))
+        pair = verses[i - i % 2: i - i % 2 + 2]
+        art = {"place": place, "items": words_art(" ".join(pair)) or ["star"]}
+        lines.append(_line(v, scene, cast, f"habit-{habit_key}-{i // 2}", art=art))
         if i == 3:
-            lines += _chorus("habits", f"{setting}, everyone cheering")
-    lines += _chorus("habits", f"{setting}, everyone cheering")
+            lines += _chorus("habits", f"{setting}, everyone cheering", {"place": place, "items": ["star", "heart"]})
+    lines += _chorus("habits", f"{setting}, everyone cheering", {"place": place, "items": ["star", "heart"]})
     return {"title": title, "lines": lines}
 
 
@@ -323,11 +413,13 @@ def song_lullaby(rng, key, couplets=4):
     lines = []
     for i, (a, b) in enumerate(pairs):
         scene = f"{setting}, soft dreamy pastel colors, very calm and cozy"
-        lines.append(_line(a, scene, cast, f"lull-{key}-{i}"))
-        lines.append(_line(b, scene, cast, f"lull-{key}-{i}"))
+        art = {"place": LULL_PLACE.get(key, "night"), "items": words_art(a + " " + b) or ["moon", "star"]}
+        lines.append(_line(a, scene, cast, f"lull-{key}-{i}", art=art))
+        lines.append(_line(b, scene, cast, f"lull-{key}-{i}", art=art))
+        cart = {"place": LULL_PLACE.get(key, "night"), "items": ["moon", "zzz"]}
         if i == 1:
-            lines += _chorus("bedtime", f"{setting}, the characters asleep under a cozy blanket")
-    lines += _chorus("bedtime", f"{setting}, the characters asleep under a cozy blanket")
+            lines += _chorus("bedtime", f"{setting}, the characters asleep under a cozy blanket", cart)
+    lines += _chorus("bedtime", f"{setting}, the characters asleep under a cozy blanket", cart)
     return {"title": f"Bedtime Lullaby: {key.capitalize()} Dreams", "lines": lines}
 
 
@@ -400,7 +492,7 @@ def make_episode(theme, fmt, rng):
                     "songs": [song_habit(rng, h) for h in hk]}
         h = rng.choice(list(HABITS))
         s = song_habit(rng, h)
-        return {"key": f"habits:{h}:{rng.randint(1, 3)}", "theme": theme, "topic": s["title"], "songs": [s]}
+        return {"key": f"habits:{h}", "theme": theme, "topic": s["title"], "songs": [s]}
 
     if theme == "bedtime":
         if full:
@@ -409,23 +501,36 @@ def make_episode(theme, fmt, rng):
                     "songs": [song_lullaby(rng, k) for k in lk]}
         k = rng.choice(list(LULLABY_COUPLETS))
         s = song_lullaby(rng, k, couplets=3)
-        return {"key": f"bedtime:{k}:{rng.randint(1, 3)}", "theme": theme, "topic": s["title"], "songs": [s]}
+        return {"key": f"bedtime:{k}", "theme": theme, "topic": s["title"], "songs": [s]}
 
     raise ValueError(f"unknown theme {theme}")
 
 
+def base_key(key):
+    """'bedtime:clouds:3' and 'bedtime:clouds:1' are the same song -> 'bedtime:clouds'."""
+    if key.split(":")[0] in ("bedtime", "habits") and key.count(":") == 2:
+        return key.rsplit(":", 1)[0]
+    return key
+
+
 def pick_episode(theme, fmt, used_keys, seed=None, recent_themes=()):
-    """Choose a theme (if 'random') and write an episode whose key was never used."""
+    """Choose a theme (if 'random') and write an episode that was never posted.
+    used_keys may be a list in posting order: if every song was used, the one posted longest ago is repeated."""
     rng = random.Random(seed)
-    for attempt in range(80):
+    order = [base_key(k) for k in used_keys]
+    used = set(order)
+    last_used = {k: i for i, k in enumerate(order)}
+    tried = []
+    for attempt in range(120):
         th = theme
         if th in (None, "", "random"):
             choices = [t for t in THEMES if t != "bedtime" and t not in recent_themes[-1:]] or list(THEMES)
             th = rng.choice(choices)
         ep = make_episode(th, fmt, rng)
-        if ep["key"] not in used_keys:
+        if base_key(ep["key"]) not in used:
             return ep
-    return ep  # everything used (very unlikely) - repeat the last one rather than fail
+        tried.append(ep)
+    return min(tried, key=lambda e: last_used.get(base_key(e["key"]), -1))
 
 
 # ---------------------------------------------------------------- rebuild a posted episode
