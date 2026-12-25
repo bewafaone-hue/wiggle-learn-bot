@@ -153,6 +153,15 @@
       "slot": "1800",
       "date": "2026-12-25T05:03:06Z",
       "video_id": "h7Cl3KW_nPg"
+    },
+    {
+      "key": "bedtime:farm:3",
+      "theme": "bedtime",
+      "format": "short",
+      "topic": "Bedtime Lullaby: Farm Dreams",
+      "slot": "2015",
+      "date": "2026-12-25T09:00:06Z",
+      "video_id": "qIxytVRCYjg"
     }
   ]
 }
