@@ -252,6 +252,15 @@
       "slot": "2015",
       "date": "2026-12-27T08:46:22Z",
       "video_id": "3VYG-2bJOBQ"
+    },
+    {
+      "key": "habits:get-dressed",
+      "theme": "habits",
+      "format": "short",
+      "topic": "Getting Dressed Song",
+      "slot": "0730",
+      "date": "2026-12-27T18:33:24Z",
+      "video_id": "JWDInI4UT6U"
     }
   ]
 }
