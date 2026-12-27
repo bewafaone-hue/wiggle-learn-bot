@@ -243,6 +243,15 @@
       "slot": "1800",
       "date": "2026-12-27T04:48:36Z",
       "video_id": "FUiyhFxB1QE"
+    },
+    {
+      "key": "bedtime:moon",
+      "theme": "bedtime",
+      "format": "short",
+      "topic": "Bedtime Lullaby: Moon Dreams",
+      "slot": "2015",
+      "date": "2026-12-27T08:46:22Z",
+      "video_id": "3VYG-2bJOBQ"
     }
   ]
 }
