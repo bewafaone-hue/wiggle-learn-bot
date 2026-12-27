@@ -234,6 +234,15 @@
       "slot": "1515",
       "date": "2026-12-27T00:56:59Z",
       "video_id": "JOhUjIFm7YU"
+    },
+    {
+      "key": "habits:tidy-up",
+      "theme": "habits",
+      "format": "short",
+      "topic": "Tidy Up Song",
+      "slot": "1800",
+      "date": "2026-12-27T04:48:36Z",
+      "video_id": "FUiyhFxB1QE"
     }
   ]
 }
