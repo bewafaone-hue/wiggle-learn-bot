@@ -351,6 +351,15 @@
       "slot": "0730",
       "date": "2026-12-29T20:54:49Z",
       "video_id": "STmuq1GoJ0E"
+    },
+    {
+      "key": "abc-full:alligator,boat,cow,duck,elephant,frog,goat,hat,ice cream,juice,koala,lion,moon|noodles,octopus,panda,queen,rainbow,snail,tree,umbrella,van,watermelon,xylophone,yo-yo,zebra",
+      "theme": "abc",
+      "format": "full",
+      "topic": "ABC Song A to Z",
+      "slot": "1115",
+      "date": "2026-12-29T22:48:18Z",
+      "video_id": "d_CVJ9sB5Wk"
     }
   ]
 }
