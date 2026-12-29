@@ -333,6 +333,15 @@
       "slot": "1800",
       "date": "2026-12-29T06:20:08Z",
       "video_id": "5HAAZOI96Yk"
+    },
+    {
+      "key": "bedtime:teddy",
+      "theme": "bedtime",
+      "format": "short",
+      "topic": "Bedtime Lullaby: Teddy Dreams",
+      "slot": "2015",
+      "date": "2026-12-29T09:29:19Z",
+      "video_id": "jMxQgmb3KgI"
     }
   ]
 }
