@@ -387,6 +387,15 @@
       "slot": "2015",
       "date": "2026-12-30T09:17:53Z",
       "video_id": "7N3y48P_eHk"
+    },
+    {
+      "key": "abc:U-X:umbrella,vegetables,watermelon,xylophone",
+      "theme": "abc",
+      "format": "short",
+      "topic": "ABC Song: U to X",
+      "slot": "0730",
+      "date": "2026-12-30T20:22:29Z",
+      "video_id": "3IlgIL84wAo"
     }
   ]
 }
