@@ -468,6 +468,15 @@
       "slot": "1800",
       "date": "2027-01-01T05:50:12Z",
       "video_id": "Z5JkmcYN4ig"
+    },
+    {
+      "key": "bedtime:rain",
+      "theme": "bedtime",
+      "format": "short",
+      "topic": "Bedtime Lullaby: Rain Dreams",
+      "slot": "2015",
+      "date": "2027-01-01T09:44:08Z",
+      "video_id": "3Wx5osl2hSc"
     }
   ]
 }
