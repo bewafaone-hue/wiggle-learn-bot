@@ -522,6 +522,15 @@
       "slot": "2015",
       "date": "2027-01-02T09:04:44Z",
       "video_id": "_2U-FOE9nPo"
+    },
+    {
+      "key": "abc:A-D:airplane,butterfly,cat,dinosaur",
+      "theme": "abc",
+      "format": "short",
+      "topic": "ABC Song: A to D",
+      "slot": "0730",
+      "date": "2027-01-02T19:01:58Z",
+      "video_id": "MgZD05zOMZk"
     }
   ]
 }
